@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Rollcheck</title>
+<style>
+  :root { --ink: #1d2422; --quiet: #5d6663; --line: #d5dad7; --bad: #a33020; --good: #1f6b47; --stage: #e8ebe9 }
+  * { box-sizing: border-box; margin: 0 }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: var(--stage); color: var(--ink); font-family: "Segoe UI", "Noto Sans", sans-serif }
+  #caption { position: absolute; left: 60px; top: 56px; width: 1800px; font-size: 54px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em }
+  #caption.bad { color: var(--bad) } #caption.good { color: var(--good) }
+  .pane { position: absolute; top: 170px; height: 850px; border-radius: 12px; overflow: hidden }
+  #output { left: 60px; width: 640px; background: #161b1a; color: #c9d1ce }
+  #output .bar { color: #c9d1ce; background: #161b1a; border-color: #39423f; position: relative; z-index: 1 }
+  #lines { position: absolute; left: 30px; right: 26px; bottom: 28px; font: 23px/1.5 "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace }
+  #lines.short { bottom: auto; top: 86px }
+  #lines p { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 100px; text-indent: -100px }
+  #lines .say { padding-left: 28px; text-indent: -28px; color: #fff }
+  #lines .pass { color: #9aa5a1 } #lines .FAIL { color: #ff9d8c }
+  #store { left: 740px; width: 1120px; background: #fff; border: 1px solid var(--line) }
+  .bar { height: 62px; padding: 0 24px; display: flex; align-items: center; font-size: 24px; color: var(--quiet); border-bottom: 1px solid var(--line) }
+  #page { position: relative; width: 1120px; height: 787.5px; transform-origin: 0 0 }
+  #page img { position: absolute; width: 1120px; height: 787.5px }
+  #mark { position: absolute; border: 5px solid var(--good); border-radius: 10px }
+  #mark.bad { border-color: var(--bad); border-style: dashed }
+  #ring { position: absolute; width: 90px; height: 90px; margin: -45px; border: 6px solid var(--ink); border-radius: 50% }
+  #cursor { position: absolute; width: 44px; height: 44px; margin: -3px 0 0 -6px }
+  #report { position: absolute; left: 260px; top: 170px; width: 1400px; height: 775px; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; padding: 20px 56px }
+  #report img { width: 100% }
+  #end { position: absolute; inset: 0; background: var(--stage); display: flex; flex-direction: column; justify-content: center; padding-left: 260px }
+  #end b { font-size: 104px; letter-spacing: -.02em } #end p { font-size: 42px; margin-top: 18px; max-width: 1300px; line-height: 1.4 }
+  #end .hint { font-size: 32px; color: var(--quiet); margin-top: 56px }
+</style>
+<div id="caption"></div>
+<div class="pane" id="output"><div class="bar">What Rollcheck prints</div><div id="lines"></div></div>
+<div class="pane" id="store">
+  <div class="bar" id="bar"></div>
+  <div id="page"><img id="photo" alt=""><div id="mark"></div><div id="ring"></div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9L16 21.6l-3 1.4-3.5-7.2L4 20.5z" fill="#fff" stroke="#111" stroke-width="1.5"/></svg></div>
+</div>
+<div id="report"><img id="article" alt=""></div>
+<div id="end"><b>Rollcheck</b><p>Updates WordPress plugins, checks customers can still buy, and undoes what breaks.</p><p>github.com/jmacaday0923/Rollcheck</p>
+  <p class="hint">Filmed during a real test run, with the waiting cut out. Quick Enquiry was made to break this demo store on purpose.</p></div>
+<script>
+  const SCALE = 1120 / 1280
+  const $ = (id) => document.getElementById(id)
+  const show = (id, opacity) => { $(id).style.opacity = opacity; $(id).style.visibility = opacity > 0 ? "visible" : "hidden" }
+  const part = (t, start, long) => Math.min(1, Math.max(0, (t - start) / long))
+  const ease = (x) => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2
+  let events = []
+  const last = (t, kind) => events.findLast((event) => event.kind === kind && event.t <= t)
+
+  async function load(all) {
+    events = all
+    await Promise.all([...new Set(all.filter((e) => e.src).map((e) => e.src))].map(async (src) => { const i = new Image(); i.src = src; await i.decode() }))
+    await document.fonts.ready
+  }
+
+  // Draws one moment. Returns what's on screen, so moments that look the same are only photographed once.
+  async function draw(t) {
+    const say = last(t, "say")
+    $("caption").textContent = say?.text ?? ""
+    $("caption").className = say?.tone ?? ""
+    $("caption").style.opacity = say ? ease(part(t, say.t, .3)) : 0
+
+    const lines = events.filter((e) => e.kind === "line" && e.t <= t)
+    if ($("lines").childElementCount !== lines.length) {
+      $("lines").replaceChildren(...lines.map(({ text }) => {
+        const p = document.createElement("p"); p.textContent = text
+        p.className = /^ {2}(pass|FAIL|LOOK) /.exec(text)?.[1] ?? "say"
+        return p
+      }))
+      $("lines").className = "short"
+      if ($("lines").offsetHeight > 736) $("lines").className = ""
+    }
+
+    const photo = last(t, "photo")
+    if (photo && $("photo").getAttribute("src") !== photo.src) { $("photo").src = photo.src; await $("photo").decode() }
+    $("bar").textContent = photo?.address ?? ""
+    show("page", photo ? 1 : 0)
+
+    const mark = last(t, "mark")
+    show("mark", mark?.box ? ease(part(t, mark.t, .25)) : 0)
+    if (mark?.box) {
+      const { x, y, width, height } = mark.box
+      Object.assign($("mark").style, { left: `${x * SCALE - 10}px`, top: `${y * SCALE - 10}px`, width: `${width * SCALE + 20}px`, height: `${height * SCALE + 20}px` })
+      $("mark").className = mark.tone
+    }
+
+    const move = last(t, "move")
+    show("cursor", move?.to ? 1 : 0)
+    if (move?.to) {
+      const done = ease(part(t, move.t, move.long))
+      const [x, y] = [0, 1].map((i) => (move.from[i] + (move.to[i] - move.from[i]) * done) * SCALE)
+      Object.assign($("cursor").style, { left: `${x}px`, top: `${y}px` })
+      const click = last(t, "click")
+      const spread = click ? part(t, click.t, .45) : 1
+      show("ring", 1 - spread)
+      Object.assign($("ring").style, { left: `${x}px`, top: `${y}px`, transform: `scale(${.3 + .7 * spread})` })
+    } else show("ring", 0)
+
+    const report = last(t, "report"), end = last(t, "end")
+    if (report && !$("article").src) { $("article").src = report.src; await $("article").decode() }
+    show("report", report ? 1 : 0)
+    show("output", report ? 0 : 1)
+    show("store", report ? 0 : 1)
+    show("end", end ? ease(part(t, end.t, .4)) : 0)
+    return [...document.querySelectorAll("[id]")].map((e) => e.id + e.className + e.style.cssText).join() + say?.text + lines.length + photo?.src
+  }
+</script>
+</html>
