@@ -59,8 +59,9 @@ steps = [
   { see = "Added to your cart", inside = "[data-cart-status]" },
   { see = "1", inside = "[data-cart-link] [data-cart-count]" },
   { open = "/cart/" },
-  { see = "Clear safety glasses", inside = ".wp-block-woocommerce-cart" },
-  { see = "$9.50", inside = ".wp-block-woocommerce-cart" },
+  { see = "Clear safety glasses", inside = ".wc-block-cart-items__row" },
+  # Only this item's row, because delivery costs $9.50 too.
+  { see = "$9.50", inside = ".wc-block-cart-items__row" },
 ]
 
 [[tasks]]
