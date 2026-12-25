@@ -14,6 +14,8 @@ ManageWP and WP Umbrella already offer updates with screenshots and automatic ro
 | 4. Planted failures | Three small plugins that break on purpose | All three are caught, undone and named |
 | 5. Proof | Client report, README, recording and case study | A stranger can follow it from update to report |
 
+An update can change a design without breaking anything. Rollcheck marks those pages as needing a look, and only a real failure counts as broken.
+
 ## The planted failures
 
 1. The cart page crashes while the home page still works.
