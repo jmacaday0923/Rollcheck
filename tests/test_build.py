@@ -21,6 +21,7 @@ class FakeRunner:
         self.site = site
         self.setup_value = setup_value or site.setup.value
         self.versions = {**site.plugins, **(versions or {})}
+        self.theme = Path(site.source.theme).name
         self.custom = [Path(site.source.plugin).name]
         self.calls = []
         self.inputs = []
@@ -33,6 +34,8 @@ class FakeRunner:
                 target = Path(args[2]) / folder
                 target.mkdir(parents=True)
                 (target / "code.php").write_text("<?php\n")
+        if "stylesheet" in args:
+            return self.theme + "\n"
         if "option" in args:
             return self.setup_value + "\n"
         if args[-2:] == ["core", "version"]:
@@ -108,6 +111,19 @@ class BuildTest(unittest.TestCase):
         runner.custom = []
         with self.assertRaisesRegex(BuildError, "Not active: rated-core"):
             self.build(runner)
+
+    def test_notices_a_theme_that_did_not_turn_on(self):
+        runner = FakeRunner(RATED)
+        runner.theme = "twentytwentyfive"
+        with self.assertRaisesRegex(BuildError, "The active theme is 'twentytwentyfive'"):
+            self.build(runner)
+
+    def test_every_command_avoids_admin_redirects(self):
+        runner = FakeRunner(RATED)
+        self.build(runner)
+        for call in runner.calls:
+            if call[0] == "wp":
+                self.assertIn("--context=cli", call)
 
     def test_notices_a_plugin_at_the_wrong_version(self):
         with self.assertRaisesRegex(BuildError, "woocommerce should be active at 11.2.3"):

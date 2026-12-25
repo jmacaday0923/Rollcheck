@@ -117,6 +117,10 @@ def verify(wp: WP, site: Site) -> None:
     if value != site.setup.value:
         raise BuildError(f"Setup didn't finish: {site.setup.option} is {value!r}, not {site.setup.value!r}.")
 
+    theme = wp("option", "get", "stylesheet")
+    if theme != Path(site.source.theme).name:
+        raise BuildError(f"The active theme is {theme!r}, not {Path(site.source.theme).name!r}.")
+
     version = wp("core", "version")
     if version != site.wordpress:
         raise BuildError(f"WordPress is {version}, not {site.wordpress}.")

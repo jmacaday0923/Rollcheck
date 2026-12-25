@@ -42,4 +42,6 @@ class WP:
         self.runner = runner
 
     def __call__(self, *args: str, stdin: str | None = None) -> str:
-        return self.runner(["wp", f"--path={self.path}", "--no-color", *args], stdin=stdin).strip()
+        # By default WP-CLI runs plugin and theme commands as wp-admin requests. A plugin's
+        # welcome page redirect then ends the command early, and it still reports success.
+        return self.runner(["wp", f"--path={self.path}", "--context=cli", "--no-color", *args], stdin=stdin).strip()

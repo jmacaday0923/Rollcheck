@@ -19,7 +19,7 @@ value = "5"
 
 [[pages]]
 path = "/"
-contains = ["Gear rated for the job", "Pick the job. Get the kit.", "data-kit-button"]
+contains = ["Gear rated for the job", "Pick the job. Get the kit.", "data-kit-button", "themes/rated/assets/site.css"]
 
 [[pages]]
 path = "/shop/"
