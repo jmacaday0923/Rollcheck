@@ -44,6 +44,8 @@ jobs:
         run: python3 -m rollcheck build sites/${{ matrix.site }}.toml build/${{ matrix.site }}
       - name: Check
         run: python3 -m rollcheck smoke sites/${{ matrix.site }}.toml build/${{ matrix.site }}
+      - name: Update and undo each plugin
+        run: python3 -m rollcheck drill sites/${{ matrix.site }}.toml build/${{ matrix.site }}
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v7

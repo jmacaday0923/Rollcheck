@@ -27,6 +27,19 @@ python -m rollcheck smoke sites/rated.toml build/rated
 
 `build` refuses to use a folder that already has files in it.
 
+To update one plugin, then put the site back:
+
+```bash
+python -m rollcheck update sites/rated.toml build/rated woocommerce
+python -m rollcheck undo sites/rated.toml build/rated
+```
+
+`update` backs up every file and the whole database first, in `build/rated-backups`. `undo` checks that the backup is intact, puts it back, then compares every file and table with the backup. Only `debug.log` is left alone, so you can still see what went wrong.
+
+`drill` does this for every plugin in turn, and adds damage of its own before each undo. It runs on every push.
+
+Rollcheck only changes sites it built. Putting back an old database on a live store would erase its newest orders.
+
 The tests use a stand-in for WP-CLI, so they run anywhere:
 
 ```bash
