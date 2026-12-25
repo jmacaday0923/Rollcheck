@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from playwright.sync_api import Error
 
+from film.edit import Timeline
 from film.shoot import Film
 from rollcheck.config import Step
 
@@ -42,6 +43,14 @@ class FilmTest(unittest.TestCase):
         self.film.step(self.page, "http://site", Step(see="Hello"))
         self.film.do_step.assert_called_once()
         self.assertEqual(self.film.shots, [])
+
+    def test_the_edit_finds_what_was_printed_and_leaves_out_notices(self):
+        for line in ("Rated: notes", "  backed up", "::notice::kept", "  notes 1.0.0 -> 1.1.0", "Checking Rated: notes-updated"):
+            print(line, file=self.film)
+        self.film.save()
+        self.assertEqual(
+            Timeline(self.folder).section("Rated: notes", "Checking"), ["Rated: notes", "  backed up", "  notes 1.0.0 -> 1.1.0"]
+        )
 
 
 if __name__ == "__main__":

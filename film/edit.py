@@ -88,6 +88,7 @@ def story(footage: Path, article: Path) -> Timeline:
     film.wait(1)
 
     film.say("Rollcheck backs up the site, then updates one plugin.")
+    film.add("clear")
     film.wait(0.8)
     film.lines(film.section(f"Rated: {PLUGIN}", "Checking"), 1.2)
     film.wait(1)
@@ -107,6 +108,7 @@ def story(footage: Path, article: Path) -> Timeline:
     film.wait(1.2)
 
     film.say("Customers can't buy, so Rollcheck undoes the update.")
+    film.add("clear")
     film.wait(0.8)
     film.lines(film.section(f"  {PLUGIN} is back", "Checking"), 2.6)
 

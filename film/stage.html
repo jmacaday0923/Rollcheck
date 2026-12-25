@@ -39,14 +39,14 @@
 </div>
 <div id="report"><img id="article" alt=""></div>
 <div id="end"><b>Rollcheck</b><p>Updates WordPress plugins, checks customers can still buy, and undoes what breaks.</p><p>github.com/jmacaday0923/Rollcheck</p>
-  <p class="hint">Filmed during a real test run, with the waiting cut out. Quick Enquiry was made to break this demo store on purpose.</p></div>
+  <p class="hint">Made from photos and text captured during a real test run. The waiting is cut out, and the pointer is drawn on. Quick Enquiry was made to break this demo store on purpose.</p></div>
 <script>
   const SCALE = 1120 / 1280
   const $ = (id) => document.getElementById(id)
   const show = (id, opacity) => { $(id).style.opacity = opacity; $(id).style.visibility = opacity > 0 ? "visible" : "hidden" }
   const part = (t, start, long) => Math.min(1, Math.max(0, (t - start) / long))
   const ease = (x) => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2
-  let events = []
+  let events = [], drawn = ""
   const last = (t, kind) => events.findLast((event) => event.kind === kind && event.t <= t)
 
   async function load(all) {
@@ -62,8 +62,10 @@
     $("caption").className = say?.tone ?? ""
     $("caption").style.opacity = say ? ease(part(t, say.t, .3)) : 0
 
-    const lines = events.filter((e) => e.kind === "line" && e.t <= t)
-    if ($("lines").childElementCount !== lines.length) {
+    const from = events.findLastIndex((e) => e.kind === "clear" && e.t <= t)
+    const lines = events.filter((e, i) => e.kind === "line" && e.t <= t && i > from)
+    if (drawn !== `${from} ${lines.length}`) {
+      drawn = `${from} ${lines.length}`
       $("lines").replaceChildren(...lines.map(({ text }) => {
         const p = document.createElement("p"); p.textContent = text
         p.className = /^ {2}(pass|FAIL|LOOK) /.exec(text)?.[1] ?? "say"
@@ -104,7 +106,7 @@
     show("output", report ? 0 : 1)
     show("store", report ? 0 : 1)
     show("end", end ? ease(part(t, end.t, .4)) : 0)
-    return [...document.querySelectorAll("[id]")].map((e) => e.id + e.className + e.style.cssText).join() + say?.text + lines.length + photo?.src
+    return [...document.querySelectorAll("[id]")].map((e) => e.id + e.className + e.style.cssText).join() + say?.text + drawn + photo?.src
   }
 </script>
 </html>
