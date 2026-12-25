@@ -72,3 +72,24 @@ steps = [
   { open = "/product/clear-safety-glasses/" },
   { see = "$8.08", inside = "[data-product-price]" },
 ]
+
+# Plugins that work at 1.0.0 and break at 1.1.0, to prove each kind of damage is caught.
+# `cause` has to be in the reason Rollcheck gives.
+[[planted]]
+plugin = "cart-notes"
+breaks = ["page /cart/", "no fatal PHP errors"]
+still_passes = ["page /", "page /shop/"]
+cause = "undefined function cart_notes()"
+
+[[planted]]
+plugin = "quick-enquiry"
+breaks = ["task: add to cart"]
+still_passes = ["page /product/clear-safety-glasses/", "add to cart without JavaScript", "no fatal PHP errors"]
+cause = "it's on the page but hidden"
+
+[[planted]]
+plugin = "price-tidy"
+breaks = ["task: add to cart", "task: trade prices"]
+still_passes = ["page /cart/", "add to cart without JavaScript", "no fatal PHP errors"]
+cause = "couldn't see '$9.50'"
+changes_database = true

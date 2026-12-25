@@ -19,6 +19,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest -v
+      - run: find planted -name "*.php" -print0 | xargs -0 -n1 php -l
 
   site:
     name: ${{ matrix.site }} ${{ matrix.test }}
@@ -29,6 +30,8 @@ jobs:
       matrix:
         site: [rated, underglow]
         test: [steady, drill]
+        include:
+          - { site: rated, test: planted }
     env:
       # The runner's own MySQL login, thrown away with it.
       ROLLCHECK_DB_USER: root
@@ -54,6 +57,7 @@ jobs:
       - name: Build
         run: python -m rollcheck build sites/${{ matrix.site }}.toml build/${{ matrix.site }}
       # steady checks an untouched site six times. drill updates and undoes each plugin.
+      # planted updates to plugins that break on purpose, which have to be caught.
       - name: Test
         run: python -m rollcheck ${{ matrix.test }} sites/${{ matrix.site }}.toml build/${{ matrix.site }}
       - name: Keep the logs and photos
