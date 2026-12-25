@@ -7,7 +7,7 @@ from pathlib import Path
 from .backup import Backup, backups_folder, create_backup, restore
 from .config import Site, Update
 from .fingerprint import differences, query, take_fingerprint
-from .report import annotate
+from .report import annotate, log_size
 from .shell import WP, retry
 
 
@@ -49,16 +49,26 @@ def undo(wp: WP, backup: Backup) -> None:
     print(f"  {backup.plugin} is back at {version}, and the site matches its backup", flush=True)
 
 
-def drill(site: Site, wp: WP, check: Callable[[], list[str]]) -> list[str]:
+def check_before(check: Callable[..., list[str]]) -> None:
+    failures = check("before")
+    if failures:
+        raise UpdateError(f"The site already has problems, so it won't be updated: {', '.join(failures)}")
+
+
+def drill(site: Site, wp: WP, check: Callable[..., list[str]]) -> list[str]:
     """Updates and undoes each plugin in turn, with extra damage added on purpose."""
     failures = []
+    check_before(check)
     # Letters and an emoji that a badly encoded backup would lose.
     wp("option", "update", "rollcheck_probe", "Māori, naïve, 🦺")
 
     for update in site.updates:
         print(f"{site.name}: {update.plugin}", flush=True)
+        since = log_size(wp.path)
         backup = back_up_and_update(wp, update)
-        failures += [f"{name} after updating {update.plugin}" for name in check()]
+        found = check(f"{update.plugin}-updated", baseline="before", since=since)
+        failures += [f"{name} after updating {update.plugin}" for name in found]
+        look_updated = check.largest_change
 
         damage(wp, update.plugin)
         now = take_fingerprint(wp)
@@ -69,12 +79,14 @@ def drill(site: Site, wp: WP, check: Callable[[], list[str]]) -> list[str]:
         print(f"  changed {len(files)} files and folders, and {len(tables)} tables", flush=True)
 
         undo(wp, backup)
+        found = check(f"{update.plugin}-undone", baseline="before")
+        failures += [f"{name} after undoing {update.plugin}" for name in found]
         annotate(
             f"{site.name}: {update.plugin} {backup.version} -> {update.to} and back. "
-            f"{len(files)} files and folders and {len(tables)} tables had changed, and all match the backup again.",
+            f"{len(files)} files and folders and {len(tables)} tables had changed, and all match the backup again. "
+            f"Largest visual change: {look_updated:.3%} updated, {check.largest_change:.3%} undone.",
             level="notice",
         )
-        failures += [f"{name} after undoing {update.plugin}" for name in check()]
     return failures
 
 

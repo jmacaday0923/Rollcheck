@@ -9,7 +9,7 @@ from rollcheck.backup import BackupError, create_backup, latest_backup, restore
 from rollcheck.config import Page, Setup, Site, Source, Update
 from rollcheck.fingerprint import differences, first_difference, plain_structure, take_fingerprint
 from rollcheck.shell import WP, CommandError
-from rollcheck.update import UpdateError, back_up_and_update, drill
+from rollcheck.update import UpdateError, back_up_and_update, check_before, drill
 
 UPDATE = Update("shop", "2.0", ["shop", "update-db"])
 
@@ -79,6 +79,18 @@ class FakeSite:
         self.tables["wp_options"] = "fewer rows"
         del self.tables["wp_commentmeta"]
         return ""
+
+
+class FakeChecker:
+    largest_change = 0.0
+
+    def __init__(self, result):
+        self.result = result
+        self.labels = []
+
+    def __call__(self, label, baseline=None, since=None):
+        self.labels.append((label, baseline))
+        return self.result()
 
 
 class UndoTest(unittest.TestCase):
@@ -161,15 +173,14 @@ class UndoTest(unittest.TestCase):
 
     def test_drill_checks_after_the_update_and_after_the_undo(self):
         site = Site("Shop", "1", Source("", "", "", ""), {}, Setup([], "", ""), [Page("/", [])], updates=[UPDATE])
-        seen = []
-
-        def check():
-            seen.append(self.site.version)
-            return ["page /"] if self.site.version == "2.0" else []
-
-        self.assertEqual(drill(site, self.wp, check), ["page / after updating shop"])
-        self.assertEqual(seen, ["2.0", "1.0"])
+        checks = FakeChecker(lambda: ["page /"] if self.site.version == "2.0" else [])
+        self.assertEqual(drill(site, self.wp, checks), ["page / after updating shop"])
+        self.assertEqual(checks.labels, [("before", None), ("shop-updated", "before"), ("shop-undone", "before")])
         self.assertEqual(take_fingerprint(self.wp), self.before)
+
+    def test_a_site_with_problems_is_not_updated(self):
+        with self.assertRaisesRegex(UpdateError, "already has problems.*add to cart"):
+            check_before(FakeChecker(lambda: ["add to cart"]))
 
 
 class DifferencesTest(unittest.TestCase):
