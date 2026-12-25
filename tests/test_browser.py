@@ -72,16 +72,22 @@ class BrowserTest(unittest.TestCase):
         do_task(self.browser, self.url, ADD_TO_CART)
 
     def test_a_button_nobody_can_press_fails(self):
-        for css in (
-            "button { display: none }",
-            "button { visibility: hidden }",
-            "body::after { content: ''; position: fixed; inset: 0 }",
+        for extra, reason in (
+            ("<style>button { display: none }</style>", "it's on the page but hidden"),
+            ("<style>button { visibility: hidden }</style>", "it's on the page but hidden"),
+            ("<style>body::after { content: ''; position: fixed; inset: 0 }</style>", "something is in the way"),
+            ("<script>document.querySelector('button').disabled = true</script>", "it's switched off"),
+            ("<script>document.querySelector('button').remove()</script>", "it isn't on the page"),
+            ("<button>Buy</button>", "there are 2 of them"),
         ):
-            with self.subTest(css):
-                self.assert_task_fails(f"<style>{css}</style>", "couldn't click button")
+            with self.subTest(extra):
+                self.assert_task_fails(extra, f"couldn't click button, {reason}")
 
     def test_a_button_that_does_nothing_fails(self):
         self.assert_task_fails("<script>document.querySelector('button').onclick = null</script>", "couldn't see 'added for")
+
+    def test_says_what_was_there_instead(self):
+        self.assert_task_fails("<script>status.after(status.cloneNode()); status.id = 'x'</script>", "couldn't see 'added for .*, it says ''")
 
     def test_broken_code_and_missing_files_are_reported(self):
         self.assert_task_fails("<script>nothingHere()</script>", "JavaScript error: nothingHere is not defined")

@@ -42,15 +42,15 @@ class CheckerTest(unittest.TestCase):
     def test_a_new_look_after_an_update_is_for_a_person_to_judge(self):
         self.colours["updated", "phone"] = "black"
         self.check("before")
-        self.assertEqual(self.check("updated", baseline="before", must_match=False), [])
-        self.assertEqual(self.check.needs_a_look, ["looks the same: home-phone.png"])
+        self.assertEqual(self.check("updated", baseline="before", must_match=False), {})
+        self.assertEqual(list(self.check.needs_a_look), ["looks the same: home-phone.png"])
         self.assertTrue((self.check.screens / "changes/updated/home-phone.png").exists())
 
     def test_a_new_look_after_an_undo_is_a_failure(self):
         self.colours["undone", "desktop"] = "black"
         self.check("before")
-        self.assertEqual(self.check("undone", baseline="before"), ["looks the same: home-desktop.png"])
-        self.assertEqual(self.check.needs_a_look, [])
+        self.assertEqual(list(self.check("undone", baseline="before")), ["looks the same: home-desktop.png"])
+        self.assertEqual(self.check.needs_a_look, {})
 
     def test_steady_counts_a_change_on_an_untouched_site(self):
         self.assertEqual(steady(self.check, 2), [])

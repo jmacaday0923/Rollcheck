@@ -17,12 +17,14 @@ class Checker:
         self.url = url
         self.screens = path.parent / f"{path.name}-screens"
         self.largest_change = 0.0
-        self.needs_a_look: list[str] = []
+        self.needs_a_look: dict[str, str] = {}
+        # Off when things are meant to fail, so the run page only shows real problems.
+        self.annotates = True
 
     def __call__(
         self, label: str, baseline: str | None = None, since: int | None = None, must_match: bool = True
-    ) -> list[str]:
-        """Checks the site, compares it with an earlier check if given one, and returns what failed.
+    ) -> dict[str, str]:
+        """Checks the site, compares it with an earlier check if given one, and returns what failed and why.
 
         Only PHP errors logged after `since` count, or after now if it isn't given. An update may
         change the design without breaking anything, so with `must_match` off a page that looks
@@ -38,16 +40,15 @@ class Checker:
         with serve(self.path, self.url, self.path.parent / f"{self.path.name}-server.log"), open_browser() as browser:
             checks = browser_checks(self.site, browser, self.url, folder)
             checks += smoke_checks(self.site, self.path, self.url, since)
-            failures = run_checks(self.site.name, checks)
+            failures = run_checks(self.site.name, checks, "error" if self.annotates else "")
 
         self.largest_change = 0.0
-        self.needs_a_look = []
+        self.needs_a_look = {}
         if baseline:
-            different = run_checks(
-                self.site.name, self.comparisons(baseline, label), "error" if must_match else "warning"
-            )
+            level = "warning" if not must_match else "error" if self.annotates else ""
+            different = run_checks(self.site.name, self.comparisons(baseline, label), level)
             if must_match:
-                failures += different
+                failures |= different
             else:
                 self.needs_a_look = different
             print(f"  largest visual change: {self.largest_change:.3%}", flush=True)
@@ -70,7 +71,7 @@ class Checker:
 
 def steady(check: Checker, times: int) -> list[str]:
     """Checks an untouched site again and again. Any failure is a false alarm."""
-    failures = check("before")
+    failures = list(check("before"))
     largest = 0.0
     for turn in range(1, times + 1):
         failures += check(f"again-{turn}", baseline="before")

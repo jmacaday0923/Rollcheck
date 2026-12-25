@@ -79,7 +79,7 @@ class SmokeTest(unittest.TestCase):
         self.server.broken = broken
         url = f"http://127.0.0.1:{self.server.server_port}"
         with redirect_stdout(StringIO()):
-            return run_checks(SITE.name, smoke_checks(SITE, self.path, url, since))
+            return list(run_checks(SITE.name, smoke_checks(SITE, self.path, url, since)))
 
     def write_log(self, line):
         (self.path / "wp-content").mkdir()

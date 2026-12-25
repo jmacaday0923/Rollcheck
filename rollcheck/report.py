@@ -10,17 +10,17 @@ class CheckFailed(Exception):
     pass
 
 
-def run_checks(site: str, checks: list[tuple[str, Callable[[], None]]], level: str = "error") -> list[str]:
-    """Runs every check, even after one fails, and returns the names of those that did."""
-    failures = []
+def run_checks(site: str, checks: list[tuple[str, Callable[[], None]]], level: str = "error") -> dict[str, str]:
+    """Runs every check, even after one fails, and returns the names of those that did, with the reason."""
+    failures = {}
     for name, check in checks:
         try:
             check()
             print(f"  pass  {name}", flush=True)
         except (CheckFailed, OSError, ValueError, KeyError) as error:
-            print(f"  {'FAIL' if level == 'error' else 'LOOK'}  {name}: {error}", flush=True)
+            print(f"  {'LOOK' if level == 'warning' else 'FAIL'}  {name}: {error}", flush=True)
             annotate(f"{site}, {name}: {error}", level)
-            failures.append(name)
+            failures[name] = str(error)
     return failures
 
 
@@ -30,8 +30,8 @@ def log_size(path: Path) -> int:
 
 
 def annotate(message: str, level: str = "error") -> None:
-    """Shows a result on the GitHub run page, where nobody has to sign in to read it."""
-    if os.environ.get("GITHUB_ACTIONS") != "true":
+    """Shows a result on the GitHub run page, where nobody has to sign in to read it. No level keeps it quiet."""
+    if not level or os.environ.get("GITHUB_ACTIONS") != "true":
         return
     escaped = message[:3000].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     print(f"::{level}::{escaped}", flush=True)

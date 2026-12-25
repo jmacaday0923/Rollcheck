@@ -85,7 +85,7 @@ def do_task(browser: Browser, url: str, steps: list[Step]) -> None:
             try:
                 do_step(page, url, step)
             except (Error, AssertionError) as error:
-                raise CheckFailed(f"couldn't {describe(step)}") from error
+                raise CheckFailed(f"couldn't {describe(step)}{explain(page, step)}") from error
 
 
 def do_step(page: Page, url: str, step: Step) -> None:
@@ -106,6 +106,28 @@ def describe(step: Step) -> str:
     if step.click:
         return f"click {step.click}"
     return f"see {step.see!r} in {step.inside}"
+
+
+def explain(page: Page, step: Step) -> str:
+    """What was there instead, for whoever has to fix it."""
+    if step.open:
+        return ""
+    found = page.locator(step.click or step.inside)
+    try:
+        if not found.count():
+            return ", it isn't on the page"
+        if step.see:
+            text = " ".join(found.first.inner_text(timeout=1000).split())
+            return f", it says {text[:160]!r}"
+        if found.count() > 1:
+            return f", there are {found.count()} of them"
+        if not found.is_visible():
+            return ", it's on the page but hidden"
+        if not found.is_enabled(timeout=1000):
+            return ", it's switched off"
+        return ", something is in the way"
+    except Error:
+        return ""
 
 
 def screenshot_name(page: SitePage, size: str) -> str:
