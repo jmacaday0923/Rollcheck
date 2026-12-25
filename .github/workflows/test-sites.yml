@@ -27,6 +27,7 @@ jobs:
       # The runner's own MySQL login, thrown away with it.
       ROLLCHECK_DB_USER: root
       ROLLCHECK_DB_PASSWORD: root
+      XDEBUG_MODE: "off"
       WP_CLI_VERSION: 3.0.1
       WP_CLI_SHA256: 9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161
     steps:
