@@ -7,6 +7,7 @@ from pathlib import Path
 from .backup import Backup, backups_folder, create_backup, restore
 from .config import Site, Update
 from .fingerprint import differences, query, take_fingerprint
+from .report import annotate
 from .shell import WP, retry
 
 
@@ -68,6 +69,11 @@ def drill(site: Site, wp: WP, check: Callable[[], list[str]]) -> list[str]:
         print(f"  changed {len(files)} files and folders, and {len(tables)} tables", flush=True)
 
         undo(wp, backup)
+        annotate(
+            f"{site.name}: {update.plugin} {backup.version} -> {update.to} and back. "
+            f"{len(files)} files and folders and {len(tables)} tables had changed, and all match the backup again.",
+            level="notice",
+        )
         failures += [f"{name} after undoing {update.plugin}" for name in check()]
     return failures
 
