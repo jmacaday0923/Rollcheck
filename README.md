@@ -4,6 +4,8 @@ Updates WordPress plugins one at a time, checks that customers can still use the
 
 A page can load perfectly while its Add to cart button is gone. So Rollcheck doesn't only ask "is the site up?". It opens the site in Chrome and tries to buy something.
 
+**[See a sample report](https://jmacaday0923.github.io/Rollcheck/)** from the latest run.
+
 ## What happens in an update
 
 1. **Check first.** If the site already has a problem, nothing is updated.
