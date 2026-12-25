@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urljoin
 
 from .config import Cart, Site
+from .report import annotate
 
 FATAL = re.compile(r"PHP (?:Fatal|Parse|Recoverable fatal) error.*")
 CART_COUNT = re.compile(r"data-cart-count[^>]*>\s*(\d+)\s*<")
@@ -125,5 +126,6 @@ def smoke(site: Site, path: Path, url: str) -> list[str]:
             print(f"  pass  {name}", flush=True)
         except (CheckFailed, OSError, ValueError, KeyError) as error:
             print(f"  FAIL  {name}: {error}", flush=True)
+            annotate(f"{site.name}, {name}: {error}")
             failures.append(name)
     return failures

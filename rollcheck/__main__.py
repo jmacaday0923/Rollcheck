@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .build import BuildError, Database, build
 from .config import load_site
+from .report import annotate, log_tail
 from .server import serve
 from .smoke import smoke
 
@@ -42,7 +43,9 @@ def main() -> int:
             failures = smoke(site, args.path, args.url)
         return 1 if failures else 0
     except RuntimeError as error:
-        print(error, file=sys.stderr)
+        message = f"{error}\n{log_tail(args.path)}".strip()
+        print(message, file=sys.stderr)
+        annotate(f"{site.name}: {message}")
     return 1
 
 
