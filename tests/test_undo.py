@@ -7,7 +7,7 @@ from pathlib import Path
 
 from rollcheck.backup import BackupError, create_backup, latest_backup, restore
 from rollcheck.config import Page, Setup, Site, Source, Update
-from rollcheck.fingerprint import differences, take_fingerprint
+from rollcheck.fingerprint import differences, first_difference, plain_structure, take_fingerprint
 from rollcheck.shell import WP, CommandError
 from rollcheck.update import UpdateError, back_up_and_update, drill
 
@@ -173,5 +173,19 @@ class UndoTest(unittest.TestCase):
 
 
 class DifferencesTest(unittest.TestCase):
+    def test_a_restored_table_may_name_its_character_set(self):
+        before = "`name` varchar(9) COLLATE utf8mb4_unicode_520_ci NOT NULL"
+        after = "`name` varchar(9) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL"
+        self.assertEqual(plain_structure(after), before)
+
+    def test_a_real_difference_still_counts(self):
+        before = "`name` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci"
+        for old, new in (("unicode_520", "general"), ("utf8mb4", "latin1"), ("text", "longtext")):
+            with self.subTest(new):
+                self.assertNotEqual(plain_structure(before), plain_structure(before.replace(old, new)))
+
+    def test_says_what_is_different(self):
+        self.assertEqual(first_difference(r"rows 1\nCREATE", r"rows 2\nCREATE"), "'rows 1' became 'rows 2'")
+
     def test_finds_added_changed_and_removed(self):
         self.assertEqual(differences({"a": "1", "b": "1", "c": "1"}, {"b": "2", "c": "1", "d": "1"}), ["a", "b", "d"])

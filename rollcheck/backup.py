@@ -6,7 +6,17 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 
-from .fingerprint import FOLDER, KEEP, Fingerprint, differences, hash_file, read_files, read_tables, take_fingerprint
+from .fingerprint import (
+    FOLDER,
+    KEEP,
+    Fingerprint,
+    differences,
+    first_difference,
+    hash_file,
+    read_files,
+    read_tables,
+    take_fingerprint,
+)
 from .shell import WP, CommandError
 
 COPY_MARK = "ROLLCHECK_COPY"
@@ -97,7 +107,11 @@ def restore(wp: WP, backup: Backup) -> None:
     wp("db", "import", str(backup.database))
 
     left = differences(backup.fingerprint.files, read_files(wp.path))
-    left += [f"table {name}" for name in differences(backup.fingerprint.tables, read_tables(wp))]
+    before, after = backup.fingerprint.tables, read_tables(wp)
+    left += [
+        f"table {name} ({first_difference(before.get(name, ''), after.get(name, ''))})"
+        for name in differences(before, after)
+    ]
     if left:
         raise BackupError(f"The restored site doesn't match its backup: {summary(left)}")
 

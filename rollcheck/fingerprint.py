@@ -2,7 +2,9 @@
 
 import hashlib
 import os
+import re
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
 
 from .shell import WP
@@ -61,9 +63,21 @@ def read_tables(wp: WP) -> dict[str, str]:
     if not len(names) == len(checksums) == len(structures):
         raise RuntimeError("MySQL didn't describe every table.")
     return {
-        name: f"{checksum.split(chr(9))[1]} {hashlib.sha256(structure.encode()).hexdigest()}"
+        name: f"rows {checksum.split(chr(9))[1]}\\n{plain_structure(structure.split(chr(9))[1])}"
         for name, checksum, structure in zip(names, checksums, structures)
     }
+
+
+def plain_structure(sql: str) -> str:
+    # MySQL 8 names a restored column's character set as well as its collation. The
+    # collation already decides the character set, so the shorter form says the same.
+    return re.sub(r" CHARACTER SET (\w+) COLLATE (?=\1_)", " COLLATE ", sql)
+
+
+def first_difference(before: str, after: str) -> str:
+    # MySQL prints line breaks inside a table's structure as a backslash and an n.
+    pairs = zip_longest(before.split("\\n"), after.split("\\n"), fillvalue="nothing")
+    return next((f"{old.strip()!r} became {new.strip()!r}" for old, new in pairs if old != new), "")
 
 
 def query(wp: WP, sql: str) -> str:
