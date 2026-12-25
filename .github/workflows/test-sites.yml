@@ -61,7 +61,7 @@ jobs:
       # update is the everyday command: update everything, undo what breaks, write the report.
       # planted updates to plugins that break on purpose, which have to be caught.
       - name: Test
-        run: python -m rollcheck ${{ matrix.test }} sites/${{ matrix.site }}.toml build/${{ matrix.site }}
+        run: python -m ${{ matrix.test == 'planted' && 'film.shoot build/footage' || 'rollcheck' }} ${{ matrix.test }} sites/${{ matrix.site }}.toml build/${{ matrix.site }}
       - name: Keep the report, logs and photos
         if: always()
         uses: actions/upload-artifact@v7
@@ -75,7 +75,10 @@ jobs:
           if-no-files-found: ignore
       - name: Prepare the sample report
         if: matrix.test == 'planted' && github.ref == 'refs/heads/main'
-        run: mkdir public && cp build/rated-report.html public/index.html
+        run: |
+          mkdir -p public/footage
+          cp build/rated-report.html public/index.html
+          cd build/footage && cp -r film.json cart-notes-undone quick-enquiry-updated quick-enquiry-undone ../../public/footage/
       - uses: actions/upload-pages-artifact@v5
         if: matrix.test == 'planted' && github.ref == 'refs/heads/main'
         with:
