@@ -6,6 +6,7 @@ import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from html import unescape
 from pathlib import Path
 
 from .backup import Backup, backups_folder, create_backup, restore
@@ -29,6 +30,13 @@ class Outcome:
     failures: dict[str, str] = field(default_factory=dict)
     cause: str = ""
     needs_a_look: dict[str, str] = field(default_factory=dict)
+    title: str = ""
+    baseline: str = ""
+
+    @property
+    def label(self) -> str:
+        """The check that ran right after the update."""
+        return f"{self.plugin}-updated"
 
     def __str__(self) -> str:
         if not self.kept:
@@ -42,6 +50,10 @@ def installed_version(wp: WP, plugin: str) -> str:
     if details["status"] != "active":
         raise UpdateError(f"{plugin} is {details['status']}, not active.")
     return details["version"]
+
+
+def plugin_title(wp: WP, plugin: str) -> str:
+    return unescape(wp("plugin", "get", plugin, "--field=title"))
 
 
 def back_up(wp: WP, update: Update) -> Backup:
@@ -90,15 +102,18 @@ def update_safely(site: Site, wp: WP, check: Callable[..., dict[str, str]], upda
     """Updates one plugin and keeps it only if every check still passes. `baseline` is the last good check."""
     print(f"{site.name}: {update.plugin}", flush=True)
     since = log_size(wp.path)
+    title = plugin_title(wp, update.plugin)
     backup = back_up(wp, update)
+    look: dict[str, str] = {}
     try:
         install(wp, update, backup.version)
         failures = check(f"{update.plugin}-updated", baseline=baseline, since=since, must_match=False)
+        look = check.needs_a_look
     except Exception as error:
         # An update that can't be finished or checked isn't safe to keep.
         failures = {"finishing the update": str(error)}
     if not failures:
-        outcome = Outcome(update.plugin, backup.version, update.to, True, needs_a_look=check.needs_a_look)
+        outcome = Outcome(update.plugin, backup.version, update.to, True, needs_a_look=look, title=title, baseline=baseline)
         annotate(f"{site.name}: {outcome}", level="notice")
         return outcome
 
@@ -111,7 +126,7 @@ def update_safely(site: Site, wp: WP, check: Callable[..., dict[str, str]], upda
             f"{update.plugin} was undone because {cause}. The site still has problems, "
             f"so the update may not be the cause: {', '.join(left)}"
         )
-    outcome = Outcome(update.plugin, backup.version, update.to, False, failures, cause)
+    outcome = Outcome(update.plugin, backup.version, update.to, False, failures, cause, look, title, baseline)
     annotate(f"{site.name}: {outcome}", level="notice")
     return outcome
 
@@ -124,7 +139,7 @@ def update_all(
         outcomes.append(update_safely(site, wp, check, update, baseline))
         if outcomes[-1].kept:
             # The next update is compared with how the site looks now.
-            baseline = f"{update.plugin}-updated"
+            baseline = outcomes[-1].label
     return outcomes
 
 

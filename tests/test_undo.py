@@ -57,6 +57,8 @@ class FakeSite:
                     self.tables["wp_options"] = "a r?w"
             case ["db", "query"]:
                 return self.query(stdin)
+            case ["plugin", "get", plugin] if "--field=title" in args:
+                return f"{plugin.title()} &amp; Co"
             case ["plugin", "get", "shop"]:
                 return json.dumps({"version": self.version, "status": "active"})
             case ["plugin", "update", "shop"] if self.update_works:

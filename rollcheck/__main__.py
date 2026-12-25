@@ -6,6 +6,7 @@ from pathlib import Path
 from .backup import latest_backup
 from .build import BuildError, Database, build
 from .checks import Checker, steady
+from .client_report import write_report
 from .config import Site, load_site
 from .planted import plant
 from .report import annotate, log_tail
@@ -49,6 +50,8 @@ def run_command(args: argparse.Namespace, site: Site) -> list[str] | dict[str, s
         check_before(check)
         outcomes = update_all(site, wp, check, updates)
         print(f"{site.name}, all done:", *outcomes, sep="\n  ", flush=True)
+        write_report(site, outcomes, check.screens, check.report)
+        print(f"Report: {check.report}", flush=True)
         return [outcome.plugin for outcome in outcomes if not outcome.kept]
     elif args.command == "undo":
         undo(wp, latest_backup(path))

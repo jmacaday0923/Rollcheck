@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 from .backup import require_copy, restore, restore_files
+from .client_report import write_report
 from .config import Planted, Site
 from .report import annotate
 from .shell import WP
@@ -22,6 +23,7 @@ def plant(site: Site, wp: WP, check: Callable[..., dict[str, str]]) -> list[str]
     check.annotates = False
     # Real updates first. They have to be kept, or undoing everything would pass too.
     outcomes = update_all(site, wp, check, [*site.updates, *(planted.broken for planted in site.planted)])
+    write_report(site, outcomes, check.screens, check.report)
     problems = [f"{outcome.plugin} is a good update but was {outcome}" for outcome in outcomes[: len(site.updates)] if not outcome.kept]
     for planted, outcome in zip(site.planted, outcomes[len(site.updates) :], strict=True):
         problems += missed(planted, outcome)

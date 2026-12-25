@@ -16,6 +16,7 @@ class Checker:
         self.path = path
         self.url = url
         self.screens = path.parent / f"{path.name}-screens"
+        self.report = path.parent / f"{path.name}-report.html"
         self.largest_change = 0.0
         self.needs_a_look: dict[str, str] = {}
         # Off when things are meant to fail, so the run page only shows real problems.

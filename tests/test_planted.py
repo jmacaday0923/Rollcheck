@@ -32,7 +32,7 @@ class PlantedSite(FakeSite):
                 if self.plugin_version("price-tidy") == "1.1.0":
                     self.tables["wp_postmeta"] = "rounded"
                 return ""
-            case ["plugin", "get", plugin] if plugin != "shop":
+            case ["plugin", "get", plugin] if plugin != "shop" and "--field=title" not in args:
                 return json.dumps({"version": self.plugin_version(plugin), "status": "active"})
         return super().__call__(args, stdin=stdin)
 
@@ -49,6 +49,8 @@ class Checks:
         self.site = site
         self.needs_a_look = {}
         self.baselines = []
+        self.screens = site.path.parent / "screens"
+        self.report = site.path.parent / "report.html"
         self.blind = False
 
     def __call__(self, label, baseline=None, since=None, must_match=True):
@@ -85,6 +87,9 @@ class PlantedTest(unittest.TestCase):
         self.assertEqual(self.site.tables["wp_postmeta"], "prices")
         for plugin in ("quick-enquiry", "price-tidy"):
             self.assertEqual(self.site.plugin_version(plugin), "1.0.0")
+        report = self.check.report.read_text(encoding="utf-8")
+        self.assertIn("1 of 3 updates worked. 2 broke something, so they were undone.", report)
+        self.assertIn("Quick-Enquiry &amp; Co", report)
 
     def test_compares_with_how_the_site_looked_after_the_last_kept_update(self):
         self.plant(BUTTON)
