@@ -1,4 +1,5 @@
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -16,6 +17,8 @@ def run(args: list[str], *, stdin: str | None = None) -> str:
     if result.returncode != 0:
         output = (result.stderr + result.stdout).strip()
         raise CommandError(f"{' '.join(args)}\nexited with {result.returncode}: {output}")
+    if result.stderr.strip():
+        print(result.stderr.strip(), file=sys.stderr, flush=True)
     return result.stdout
 
 

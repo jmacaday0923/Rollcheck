@@ -1,5 +1,8 @@
 import os
+import re
 from pathlib import Path
+
+STACK_FRAME = re.compile(r"PHP +(\d+\.|Stack trace:)|^#\d+ ")
 
 
 def annotate(message: str) -> None:
@@ -14,4 +17,6 @@ def log_tail(path: Path, lines: int = 8) -> str:
     log = path / "wp-content/debug.log"
     if not log.exists():
         return ""
-    return "\n".join(["Last lines of debug.log:", *log.read_text(encoding="utf-8", errors="replace").splitlines()[-lines:]])
+    text = log.read_text(encoding="utf-8", errors="replace")
+    messages = [line for line in text.splitlines() if not STACK_FRAME.search(line)]
+    return "\n".join(["Last lines of debug.log:", *messages[-lines:]])

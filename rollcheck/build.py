@@ -101,7 +101,12 @@ def activate(wp: WP, site: Site) -> None:
     # The theme comes before the custom plugin, whose setup saves menus against it.
     wp("plugin", "activate", *site.plugins)
     wp("theme", "activate", Path(site.source.theme).name)
-    wp("plugin", "activate", Path(site.source.plugin).name)
+    custom = Path(site.source.plugin).name
+    said = wp("plugin", "activate", custom)
+    active = wp("plugin", "list", "--status=active", "--field=name").split()
+    missing = {*site.plugins, custom} - set(active)
+    if missing:
+        raise BuildError(f"Not active: {', '.join(sorted(missing))}. Active: {', '.join(active)}. WP-CLI said: {said}")
     wp(*site.setup.command)
     wp("rewrite", "flush")
 

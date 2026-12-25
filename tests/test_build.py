@@ -21,6 +21,7 @@ class FakeRunner:
         self.site = site
         self.setup_value = setup_value or site.setup.value
         self.versions = {**site.plugins, **(versions or {})}
+        self.custom = [Path(site.source.plugin).name]
         self.calls = []
         self.inputs = []
 
@@ -36,6 +37,8 @@ class FakeRunner:
             return self.setup_value + "\n"
         if args[-2:] == ["core", "version"]:
             return self.site.wordpress + "\n"
+        if "--field=name" in args:
+            return "\n".join([*self.site.plugins, *self.custom])
         if "list" in args:
             return json.dumps([{"name": n, "status": "active", "version": v} for n, v in self.versions.items()])
         return ""
@@ -99,6 +102,12 @@ class BuildTest(unittest.TestCase):
     def test_notices_a_setup_that_stopped_part_way(self):
         with self.assertRaisesRegex(BuildError, "Setup didn't finish"):
             self.build(FakeRunner(RATED, setup_value="4"))
+
+    def test_notices_a_custom_plugin_that_did_not_turn_on(self):
+        runner = FakeRunner(RATED)
+        runner.custom = []
+        with self.assertRaisesRegex(BuildError, "Not active: rated-core"):
+            self.build(runner)
 
     def test_notices_a_plugin_at_the_wrong_version(self):
         with self.assertRaisesRegex(BuildError, "woocommerce should be active at 11.2.3"):
