@@ -30,6 +30,7 @@ h3 { font-size: 19px; line-height: 1.3; margin: 0 }
 p { margin: 0 0 12px; max-width: 65ch; overflow-wrap: anywhere }
 .date, .versions, .hint, figcaption { color: var(--soft) }
 .date { margin: 8px 0 28px }
+.note { border: 1px solid var(--line); padding: 12px 16px; margin-bottom: 40px; max-width: none }
 .summary { font-size: 21px; line-height: 1.45 }
 .versions { font-variant-numeric: tabular-nums; margin: 2px 0 12px }
 article { border-top: 1px solid var(--line); padding: 24px 0 8px; margin-top: 18px }
@@ -50,7 +51,9 @@ img { display: block; width: 100%; height: auto; border: 1px solid var(--line) }
 """
 
 
-def write_report(site: Site, outcomes: list[Outcome], screens: Path, file: Path, today: date | None = None) -> None:
+def write_report(
+    site: Site, outcomes: list[Outcome], screens: Path, file: Path, *, note: str = "", today: date | None = None
+) -> None:
     today = today or date.today()
     kept = [outcome for outcome in outcomes if outcome.kept]
     undone = [outcome for outcome in outcomes if not outcome.kept]
@@ -60,8 +63,10 @@ def write_report(site: Site, outcomes: list[Outcome], screens: Path, file: Path,
         f"<h1>{escape(title)}</h1>",
         f'<p class="date">{today.day} {today:%B %Y}</p>',
         f'<p class="summary">{escape(summary(site, kept, undone))}</p>',
-        f'<p class="hint">These updates were tried on a test copy, not on the live site.</p>',
+        '<p class="hint">These updates were tried on a test copy, not on the live site.</p>',
     ]
+    if note:
+        parts.insert(0, f'<p class="note">{escape(note)}</p>')
     if to_look_at:
         parts.append('<h2 class="look">Please take a look</h2>')
         parts.append("<p>Nothing broke, but these updates changed how a page looks. If you don't like one, it can be left out.</p>")

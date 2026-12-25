@@ -23,7 +23,7 @@ def plant(site: Site, wp: WP, check: Callable[..., dict[str, str]]) -> list[str]
     check.annotates = False
     # Real updates first. They have to be kept, or undoing everything would pass too.
     outcomes = update_all(site, wp, check, [*site.updates, *(planted.broken for planted in site.planted)])
-    write_report(site, outcomes, check.screens, check.report)
+    write_report(site, outcomes, check.screens, check.report, note=sample_note(site, outcomes[len(site.updates) :]))
     problems = [f"{outcome.plugin} is a good update but was {outcome}" for outcome in outcomes[: len(site.updates)] if not outcome.kept]
     for planted, outcome in zip(site.planted, outcomes[len(site.updates) :], strict=True):
         problems += missed(planted, outcome)
@@ -34,6 +34,13 @@ def plant(site: Site, wp: WP, check: Callable[..., dict[str, str]]) -> list[str]
         annotate(f"{site.name}: {problem}")
         print(f"  MISSED  {problem}", flush=True)
     return problems
+
+
+def sample_note(site: Site, broken: list[Outcome]) -> str:
+    return (
+        f"This is a sample. {site.name} is a demo site, and these plugins were made to break it on purpose: "
+        f"{', '.join(outcome.title for outcome in broken)}."
+    )
 
 
 def missed(planted: Planted, outcome: Outcome) -> list[str]:

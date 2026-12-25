@@ -89,7 +89,7 @@ class PlantedTest(unittest.TestCase):
             self.assertEqual(self.site.plugin_version(plugin), "1.0.0")
         report = self.check.report.read_text(encoding="utf-8")
         self.assertIn("1 of 3 updates worked. 2 broke something, so they were undone.", report)
-        self.assertIn("Quick-Enquiry &amp; Co", report)
+        self.assertIn("made to break it on purpose: Quick-Enquiry &amp; Co, Price-Tidy &amp; Co.", report)
 
     def test_compares_with_how_the_site_looked_after_the_last_kept_update(self):
         self.plant(BUTTON)

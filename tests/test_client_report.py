@@ -44,7 +44,7 @@ class ClientReportTest(unittest.TestCase):
 
     def report(self, *outcomes):
         file = self.folder / "report.html"
-        write_report(SITE, list(outcomes), self.folder, file, date(2026, 12, 5))
+        write_report(SITE, list(outcomes), self.folder, file, today=date(2026, 12, 5))
         return file.read_text(encoding="utf-8")
 
     def test_says_what_was_kept_and_what_was_undone(self):
