@@ -4,9 +4,9 @@ Updates WordPress plugins one at a time, checks that customers can still use the
 
 A page can load perfectly while its Add to cart button is gone. So Rollcheck doesn't only ask "is the site up?". It opens the site in Chrome and tries to buy something.
 
-**[See a sample report](https://jmacaday0923.github.io/Rollcheck/)** from the latest run.
+[![A plugin update hides the Add to cart button on a demo store. Rollcheck tries to buy, finds the button gone, undoes the update and checks that the cart works again.](docs/rollcheck.gif)](https://jmacaday0923.github.io/Rollcheck/rollcheck.mp4)
 
-[![Part of a report. An update called Quick Enquiry was undone because it hid the Add to cart button. Photos show the product page with the button before the update, and without it after.](docs/report.png)](https://jmacaday0923.github.io/Rollcheck/)
+**[Watch the video](https://jmacaday0923.github.io/Rollcheck/rollcheck.mp4)** (43 seconds, no sound) or **[see a sample report](https://jmacaday0923.github.io/Rollcheck/)** from the latest run.
 
 ## What happens in an update
 
@@ -16,6 +16,8 @@ A page can load perfectly while its Add to cart button is gone. So Rollcheck doe
 4. **Check again,** the way a customer would use the site.
 5. **Keep it or undo it.** If anything fails, the backup goes back, every file and table is compared with it, and the checks run once more. If they pass without the update, the update was the cause.
 6. **Report** what was updated, what was undone and why, with before and after photos.
+
+[![Part of a report. An update called Quick Enquiry was undone because it hid the Add to cart button. Photos show the product page with the button before the update, and without it after.](docs/report.png)](https://jmacaday0923.github.io/Rollcheck/)
 
 ## Does it work?
 
@@ -107,6 +109,15 @@ It's a portfolio project. For live sites, ManageWP and WP Umbrella already offer
 | Underglow | An Elementor clinic site with a booking form | [underglow-wp](https://github.com/jmacaday0923/underglow-wp) |
 
 Both are demos with made-up products and prices. The live demos are never touched.
+
+## The video
+
+It's made from photos and text captured during a real `planted` run on GitHub. The waiting is cut out, and the pointer is drawn on. To make it again, with [ffmpeg](https://ffmpeg.org) installed:
+
+```bash
+python -m film.shoot build/footage planted sites/rated.toml build/rated
+python -m film.edit build/footage build/rated-report.html docs/rollcheck.mp4
+```
 
 ## Tests
 
