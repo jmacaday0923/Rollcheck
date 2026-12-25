@@ -22,6 +22,8 @@ An update can change a design without breaking anything. Rollcheck marks those p
 2. The Add to cart button disappears, but the page loads normally.
 3. An update changes the database, so restoring files alone isn't enough.
 
+The third one found a gap in Rollcheck's own checks. The cart check looked for the right price anywhere in the cart, and delivery happens to cost the same, so a wrong price passed. It now looks only at the item.
+
 ## Safety
 
 - Version 1 only works on copies. Restoring an old database on a live store would erase any orders placed since the backup.

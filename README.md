@@ -2,7 +2,7 @@
 
 Updates WordPress plugins one at a time, checks that the site still does its job, and undoes any update that breaks it.
 
-**Status:** steps 1 to 3 of 5 are done. Rollcheck builds throwaway copies of two demo sites, updates one plugin at a time, checks each site the way a customer would use it, and can put it back exactly as it was. It doesn't decide by itself when to undo yet. See [the plan](docs/PLAN.md) and [the latest runs](https://github.com/jmacaday0923/Rollcheck/actions).
+**Status:** steps 1 to 4 of 5 are done. Rollcheck builds throwaway copies of two demo sites, updates one plugin at a time and checks each site the way a customer would use it. If an update breaks something, it puts the site back exactly as it was and says why. The client report is still to come. See [the plan](docs/PLAN.md) and [the latest runs](https://github.com/jmacaday0923/Rollcheck/actions).
 
 ## Test sites
 
@@ -56,18 +56,54 @@ steps = [
 
 `steady` checks a site that nobody has touched, again and again. Any failure there is a false alarm.
 
-To update one plugin, then put the site back:
+To update every plugin listed for a site, one at a time:
 
 ```bash
-python -m rollcheck update sites/rated.toml build/rated woocommerce
+python -m rollcheck update sites/rated.toml build/rated
+```
+
+Add a plugin's name to update only that one. `update` won't start if the site already has problems. For each plugin it:
+
+1. backs up every file and the whole database, in `build/rated-backups`
+2. updates the plugin and runs every check
+3. keeps the update if everything passes
+4. otherwise puts the backup back, compares every file and table with it, and runs every check again
+
+If the checks pass again without the update, the update was the cause. If they don't, Rollcheck stops and says so.
+
+It then gives the reason, from the PHP error log if something crashed, or from what a customer couldn't do:
+
+> undone, quick-enquiry is still at 1.0.0, because with quick-enquiry 1.1.0, a customer can't finish "add to cart": couldn't click [data-add-to-cart] button[type=submit], it's on the page but hidden
+
+To undo the latest update yourself, for example because you don't like the new look:
+
+```bash
 python -m rollcheck undo sites/rated.toml build/rated
 ```
 
-`update` won't start if the site already has problems. It backs up every file and the whole database first, in `build/rated-backups`, then runs every check. `undo` checks that the backup is intact, puts it back, then compares every file and table with the backup. Only `debug.log` is left alone, so you can still see what went wrong.
+Only `debug.log` is left alone by an undo, so you can still see what went wrong.
 
 `drill` does this for every plugin in turn, and adds damage of its own before each undo. It runs on every push.
 
+## Plugins that break on purpose
+
+`planted` is a test of Rollcheck itself. It adds the three plugins in `planted/` to the store, then runs six updates: three good ones and three that break something.
+
+| Plugin | What its update does | What still looks fine |
+| --- | --- | --- |
+| cart-notes | Crashes the cart page | The home and shop pages |
+| quick-enquiry | Hides the Add to cart button | Every page loads, and the button is still in the HTML |
+| price-tidy | Rounds up every price in the database | Every page loads, and adding to the cart works |
+
+The run fails unless the good updates are kept and each bad one is undone, for the right reason. For price-tidy it also puts back the files without the database, to show that the wrong prices stay.
+
+These plugins do nothing on a site that Rollcheck didn't build.
+
+## Safety
+
 Rollcheck only changes sites it built. Putting back an old database on a live store would erase its newest orders.
+
+## Tests
 
 The tests use a stand-in for WP-CLI, so they run anywhere that has Chrome:
 
