@@ -31,7 +31,7 @@ contains = ["Clear safety glasses", "Specifications", "Add to cart"]
 
 [[pages]]
 path = "/cart/"
-contains = ["Your cart is empty"]
+contains = ["wc-block-cart__empty-cart__title"]
 
 [cart]
 product = "/product/clear-safety-glasses/"
