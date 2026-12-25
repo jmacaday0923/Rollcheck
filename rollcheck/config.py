@@ -55,6 +55,7 @@ class Planted:
 class Page:
     path: str
     contains: list[str]
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,7 @@ class Step:
     click: str = ""
     see: str = ""
     inside: str = "body"
+    name: str = ""  # what a person would call the thing to click, or the place to look
 
     def __post_init__(self):
         if sum(map(bool, (self.open, self.click, self.see))) != 1:

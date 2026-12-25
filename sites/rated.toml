@@ -3,7 +3,7 @@ wordpress = "7.1.5"
 
 [source]
 repo = "https://github.com/jmacaday0923/rated-store.git"
-commit = "34d3a6ae9e7af056c1027c945f901c628a259c35"
+commit = "72bbf23045df7bf909a4f86e41e6e8bc069aa0c1"
 theme = "theme/rated"
 plugin = "plugin/rated-core"
 
@@ -33,18 +33,22 @@ to = "6.8.13.1"
 
 [[pages]]
 path = "/"
+name = "Home page"
 contains = ["Gear rated for the job", "Pick the job. Get the kit.", "data-kit-button", "themes/rated/assets/site.css"]
 
 [[pages]]
 path = "/shop/"
+name = "Shop page"
 contains = ["All gear", "Clear safety glasses"]
 
 [[pages]]
 path = "/product/clear-safety-glasses/"
+name = "Product page"
 contains = ["Clear safety glasses", "Specifications", "Add to cart"]
 
 [[pages]]
 path = "/cart/"
+name = "Cart page"
 contains = ["wc-block-cart__empty-cart__title"]
 
 [cart]
@@ -55,23 +59,23 @@ name = "Clear safety glasses"
 name = "add to cart"
 steps = [
   { open = "/product/clear-safety-glasses/" },
-  { click = "[data-add-to-cart] button[type=submit]" },
-  { see = "Added to your cart", inside = "[data-cart-status]" },
-  { see = "1", inside = "[data-cart-link] [data-cart-count]" },
+  { click = "[data-add-to-cart] button[type=submit]", name = "the Add to cart button" },
+  { see = "Added to your cart", inside = "[data-cart-status]", name = "the message under the button" },
+  { see = "1", inside = "[data-cart-link] [data-cart-count]", name = "the cart count" },
   { open = "/cart/" },
-  { see = "Clear safety glasses", inside = ".wc-block-cart-items__row" },
+  { see = "Clear safety glasses", inside = ".wc-block-cart-items__row", name = "the cart" },
   # Only this item's row, because delivery costs $9.50 too.
-  { see = "$9.50", inside = ".wc-block-cart-items__row" },
+  { see = "$9.50", inside = ".wc-block-cart-items__row", name = "the cart" },
 ]
 
 [[tasks]]
-name = "trade prices"
+name = "see trade prices"
 steps = [
   { open = "/trade-accounts/" },
-  { click = "text=Try trade prices" },
+  { click = "text=Try trade prices", name = "the Try trade prices button" },
   { see = "Switch trade prices off" },
   { open = "/product/clear-safety-glasses/" },
-  { see = "$8.08", inside = "[data-product-price]" },
+  { see = "$8.08", inside = "[data-product-price]", name = "the product's price" },
 ]
 
 # Plugins that work at 1.0.0 and break at 1.1.0, to prove each kind of damage is caught.
@@ -90,7 +94,7 @@ cause = "it's on the page but hidden"
 
 [[planted]]
 plugin = "price-tidy"
-breaks = ["task: add to cart", "task: trade prices"]
+breaks = ["task: add to cart", "task: see trade prices"]
 still_passes = ["page /cart/", "add to cart without JavaScript", "no fatal PHP errors"]
 cause = "couldn't see '$9.50'"
 changes_database = true

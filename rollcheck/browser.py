@@ -4,6 +4,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from textwrap import shorten
 from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import Browser, Error, Page, expect, sync_playwright
@@ -104,8 +105,8 @@ def describe(step: Step) -> str:
     if step.open:
         return f"open {step.open}"
     if step.click:
-        return f"click {step.click}"
-    return f"see {step.see!r} in {step.inside}"
+        return f"click {step.name or step.click}"
+    return f"see {step.see!r} in {step.name or step.inside}"
 
 
 def explain(page: Page, step: Step) -> str:
@@ -118,7 +119,7 @@ def explain(page: Page, step: Step) -> str:
             return ", it isn't on the page"
         if step.see:
             text = " ".join(found.first.inner_text(timeout=1000).split())
-            return f", it says {text[:160]!r}"
+            return f", it says {shorten(text, 60, placeholder=' …')!r}"
         if found.count() > 1:
             return f", there are {found.count()} of them"
         if not found.is_visible():
