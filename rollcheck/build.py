@@ -7,6 +7,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from .backup import COPY_MARK
 from .config import Site
 from .shell import WP, Runner, retry, run
 
@@ -30,6 +31,7 @@ CONSTANTS = {
     "DISABLE_WP_CRON": "true",
     "AUTOMATIC_UPDATER_DISABLED": "true",
     "WP_HTTP_BLOCK_EXTERNAL": "true",
+    COPY_MARK: "true",
 }
 ALLOWED_HOSTS = "api.wordpress.org,downloads.wordpress.org"
 

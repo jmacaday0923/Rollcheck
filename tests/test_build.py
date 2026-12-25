@@ -93,6 +93,11 @@ class BuildTest(unittest.TestCase):
         self.assertFalse([call for call in runner.calls if any(DATABASE.password in word for word in call)])
         self.assertIn(DATABASE.password + "\n", runner.inputs)
 
+    def test_marks_the_site_as_a_copy(self):
+        runner = FakeRunner(RATED)
+        self.build(runner)
+        runner.position("config", "set", "ROLLCHECK_COPY", "true")
+
     def test_refuses_a_folder_with_files_in_it(self):
         self.path.mkdir()
         (self.path / "keep.txt").write_text("mine")
