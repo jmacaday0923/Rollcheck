@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from rollcheck.config import Cart, Page, Setup, Site, Source
-from rollcheck.smoke import smoke
+from rollcheck.report import log_size, run_checks
+from rollcheck.smoke import smoke_checks
 
 PRODUCT = "/product/clear-safety-glasses/"
 SITE = Site(
@@ -74,10 +75,11 @@ class SmokeTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name)
 
-    def failures(self, broken=None):
+    def failures(self, broken=None, since=0):
         self.server.broken = broken
+        url = f"http://127.0.0.1:{self.server.server_port}"
         with redirect_stdout(StringIO()):
-            return smoke(SITE, self.path, f"http://127.0.0.1:{self.server.server_port}")
+            return run_checks(SITE.name, smoke_checks(SITE, self.path, url, since))
 
     def write_log(self, line):
         (self.path / "wp-content").mkdir()
@@ -92,11 +94,15 @@ class SmokeTest(unittest.TestCase):
     def test_catches_every_kind_of_broken_cart(self):
         for broken in ("button", "cart", "wrong item"):
             with self.subTest(broken):
-                self.assertEqual(self.failures(broken), ["add to cart"])
+                self.assertEqual(self.failures(broken), ["add to cart without JavaScript"])
 
     def test_catches_a_fatal_error_in_the_log(self):
         self.write_log("[25-Dec-2026 00:00:00 UTC] PHP Fatal error:  Uncaught Error: gone\n")
         self.assertEqual(self.failures(), ["no fatal PHP errors"])
+
+    def test_ignores_errors_from_before_the_check(self):
+        self.write_log("[25-Dec-2026 00:00:00 UTC] PHP Fatal error:  An old one\n")
+        self.assertEqual(self.failures(since=log_size(self.path)), [])
 
     def test_ignores_warnings_in_the_log(self):
         self.write_log("[25-Dec-2026 00:00:00 UTC] PHP Deprecated:  Old function\n")

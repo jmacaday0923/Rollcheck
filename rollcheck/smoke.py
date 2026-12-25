@@ -1,4 +1,4 @@
-"""Quick checks that a freshly built site works, before anything is updated."""
+"""Quick checks that need no browser: pages, the plain cart form and the error log."""
 
 import json
 import re
@@ -11,14 +11,10 @@ from pathlib import Path
 from urllib.parse import urlencode, urljoin
 
 from .config import Cart, Site
-from .report import annotate
+from .report import CheckFailed
 
 FATAL = re.compile(r"PHP (?:Fatal|Parse|Recoverable fatal) error.*")
 CART_COUNT = re.compile(r"data-cart-count[^>]*>\s*(\d+)\s*<")
-
-
-class CheckFailed(Exception):
-    pass
 
 
 class Browser:
@@ -103,29 +99,18 @@ def check_add_to_cart(browser: Browser, cart: Cart) -> None:
         raise CheckFailed(f"the cart holds {names}, not {cart.name}")
 
 
-def check_log(path: Path) -> None:
+def check_log(path: Path, since: int) -> None:
     log = path / "wp-content/debug.log"
     if not log.exists():
         return
-    errors = FATAL.findall(log.read_text(encoding="utf-8", errors="replace"))
+    errors = FATAL.findall(log.read_bytes()[since:].decode("utf-8", "replace"))
     if errors:
         raise CheckFailed(f"{len(errors)} PHP errors, first: {errors[0]}")
 
 
-def smoke(site: Site, path: Path, url: str) -> list[str]:
-    """Runs every check and returns what failed."""
+def smoke_checks(site: Site, path: Path, url: str, since: int = 0) -> list[tuple]:
     checks = [(f"page {page.path}", lambda page=page: check_page(Browser(url), page.path, page.contains)) for page in site.pages]
     if site.cart:
-        checks.append(("add to cart", lambda: check_add_to_cart(Browser(url), site.cart)))
-    checks.append(("no fatal PHP errors", lambda: check_log(path)))
-
-    failures = []
-    for name, check in checks:
-        try:
-            check()
-            print(f"  pass  {name}", flush=True)
-        except (CheckFailed, OSError, ValueError, KeyError) as error:
-            print(f"  FAIL  {name}: {error}", flush=True)
-            annotate(f"{site.name}, {name}: {error}")
-            failures.append(name)
-    return failures
+        checks.append(("add to cart without JavaScript", lambda: check_add_to_cart(Browser(url), site.cart)))
+    checks.append(("no fatal PHP errors", lambda: check_log(path, since)))
+    return checks

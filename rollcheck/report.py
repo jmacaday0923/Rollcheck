@@ -1,8 +1,32 @@
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 STACK_FRAME = re.compile(r"PHP +(\d+\.|Stack trace:)|^#\d+ ")
+
+
+class CheckFailed(Exception):
+    pass
+
+
+def run_checks(site: str, checks: list[tuple[str, Callable[[], None]]]) -> list[str]:
+    """Runs every check, even after one fails, and returns the names of those that did."""
+    failures = []
+    for name, check in checks:
+        try:
+            check()
+            print(f"  pass  {name}", flush=True)
+        except (CheckFailed, OSError, ValueError, KeyError) as error:
+            print(f"  FAIL  {name}: {error}", flush=True)
+            annotate(f"{site}, {name}: {error}")
+            failures.append(name)
+    return failures
+
+
+def log_size(path: Path) -> int:
+    log = path / "wp-content/debug.log"
+    return log.stat().st_size if log.exists() else 0
 
 
 def annotate(message: str, level: str = "error") -> None:

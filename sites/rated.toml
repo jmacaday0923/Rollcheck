@@ -50,3 +50,25 @@ contains = ["wc-block-cart__empty-cart__title"]
 [cart]
 product = "/product/clear-safety-glasses/"
 name = "Clear safety glasses"
+
+[[tasks]]
+name = "add to cart"
+steps = [
+  { open = "/product/clear-safety-glasses/" },
+  { click = "[data-add-to-cart] button[type=submit]" },
+  { see = "Added to your cart", inside = "[data-cart-status]" },
+  { see = "1", inside = "[data-cart-link] [data-cart-count]" },
+  { open = "/cart/" },
+  { see = "Clear safety glasses", inside = ".wp-block-woocommerce-cart" },
+  { see = "$9.50", inside = ".wp-block-woocommerce-cart" },
+]
+
+[[tasks]]
+name = "trade prices"
+steps = [
+  { open = "/trade-accounts/" },
+  { click = "text=Try trade prices" },
+  { see = "Switch trade prices off" },
+  { open = "/product/clear-safety-glasses/" },
+  { see = "$8.08", inside = "[data-product-price]" },
+]

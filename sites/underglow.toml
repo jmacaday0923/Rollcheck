@@ -28,3 +28,14 @@ to = "6.8.13.1"
 [[pages]]
 path = "/"
 contains = ["Find the layer first", "Prices, from the surface down", "data-booking", "themes/underglow/assets/site.css"]
+
+[[tasks]]
+name = "book a visit"
+steps = [
+  { open = "/" },
+  { click = "[data-booking] label:has(input[value=Friday])" },
+  { click = "[data-booking] label:has(input[value='3:00 PM'])" },
+  { click = "[data-booking] button[type=submit]" },
+  { see = "You're booked in", inside = "[data-booking]" },
+  { see = "Friday at 3:00 PM", inside = "[data-booking]" },
+]
