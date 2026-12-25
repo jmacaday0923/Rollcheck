@@ -32,6 +32,7 @@ jobs:
         test: [steady, drill]
         include:
           - { site: rated, test: planted }
+          - { site: underglow, test: update }
     env:
       # The runner's own MySQL login, thrown away with it.
       ROLLCHECK_DB_USER: root
@@ -57,15 +58,17 @@ jobs:
       - name: Build
         run: python -m rollcheck build sites/${{ matrix.site }}.toml build/${{ matrix.site }}
       # steady checks an untouched site six times. drill updates and undoes each plugin.
+      # update is the everyday command: update everything, undo what breaks, write the report.
       # planted updates to plugins that break on purpose, which have to be caught.
       - name: Test
         run: python -m rollcheck ${{ matrix.test }} sites/${{ matrix.site }}.toml build/${{ matrix.site }}
-      - name: Keep the logs and photos
+      - name: Keep the report, logs and photos
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-${{ matrix.test }}
           path: |
+            build/${{ matrix.site }}-report.html
             build/${{ matrix.site }}-server.log
             build/${{ matrix.site }}-screens
             build/${{ matrix.site }}/wp-content/debug.log

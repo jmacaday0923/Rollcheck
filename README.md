@@ -2,7 +2,7 @@
 
 Updates WordPress plugins one at a time, checks that the site still does its job, and undoes any update that breaks it.
 
-**Status:** steps 1 to 4 of 5 are done. Rollcheck builds throwaway copies of two demo sites, updates one plugin at a time and checks each site the way a customer would use it. If an update breaks something, it puts the site back exactly as it was and says why. The client report is still to come. See [the plan](docs/PLAN.md) and [the latest runs](https://github.com/jmacaday0923/Rollcheck/actions).
+**Status:** steps 1 to 4 of 5 are done. Rollcheck builds throwaway copies of two demo sites, updates one plugin at a time and checks each site the way a customer would use it. If an update breaks something, it puts the site back exactly as it was and says why. Then it writes a report a client can read. A sample report and a recording are still to come. See [the plan](docs/PLAN.md) and [the latest runs](https://github.com/jmacaday0923/Rollcheck/actions).
 
 ## Test sites
 
@@ -49,10 +49,12 @@ The pages and tasks for each site are listed in `sites/*.toml`:
 name = "add to cart"
 steps = [
   { open = "/product/clear-safety-glasses/" },
-  { click = "[data-add-to-cart] button[type=submit]" },
-  { see = "Added to your cart", inside = "[data-cart-status]" },
+  { click = "[data-add-to-cart] button[type=submit]", name = "the Add to cart button" },
+  { see = "Added to your cart", inside = "[data-cart-status]", name = "the message under the button" },
 ]
 ```
+
+`name` is what the report calls it.
 
 `steady` checks a site that nobody has touched, again and again. Any failure there is a false alarm.
 
@@ -73,7 +75,19 @@ If the checks pass again without the update, the update was the cause. If they d
 
 It then gives the reason, from the PHP error log if something crashed, or from what a customer couldn't do:
 
-> undone, quick-enquiry is still at 1.0.0, because with quick-enquiry 1.1.0, a customer can't finish "add to cart": couldn't click [data-add-to-cart] button[type=submit], it's on the page but hidden
+> undone, quick-enquiry is still at 1.0.0, because with quick-enquiry 1.1.0, a customer can't finish "add to cart": couldn't click the Add to cart button, it's on the page but hidden
+
+### The report
+
+`update` finishes by writing `build/rated-report.html`, one file you can email or print. It has:
+
+- how many updates worked, and how many were undone
+- any page that looks different now, before and after, for the client to judge
+- each update that was undone, what failed and why, with photos
+- the version each plugin went from and to
+- what was checked
+
+### Undoing by hand
 
 To undo the latest update yourself, for example because you don't like the new look:
 
