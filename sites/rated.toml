@@ -1,0 +1,38 @@
+name = "Rated"
+wordpress = "7.1.5"
+
+[source]
+repo = "https://github.com/jmacaday0923/rated-store.git"
+commit = "34d3a6ae9e7af056c1027c945f901c628a259c35"
+theme = "theme/rated"
+plugin = "plugin/rated-core"
+
+[plugins]
+woocommerce = "11.2.3"
+elementor = "4.2.4"
+advanced-custom-fields = "6.8.10"
+
+[setup]
+command = ["rated", "setup"]
+option = "rated_setup_version"
+value = "5"
+
+[[pages]]
+path = "/"
+contains = ["Gear rated for the job", "Pick the job. Get the kit.", "data-kit-button"]
+
+[[pages]]
+path = "/shop/"
+contains = ["All gear", "Clear safety glasses"]
+
+[[pages]]
+path = "/product/clear-safety-glasses/"
+contains = ["Clear safety glasses", "Specifications", "Add to cart"]
+
+[[pages]]
+path = "/cart/"
+contains = ["Your cart is empty"]
+
+[cart]
+product = "/product/clear-safety-glasses/"
+name = "Clear safety glasses"
