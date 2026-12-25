@@ -6,7 +6,7 @@ A page can load perfectly while its Add to cart button is gone. So Rollcheck doe
 
 [![A plugin update hides the Add to cart button on a demo store. Rollcheck tries to buy, finds the button gone, undoes the update and checks that the cart works again.](docs/rollcheck.gif)](https://jmacaday0923.github.io/Rollcheck/rollcheck.mp4)
 
-**[Watch the video](https://jmacaday0923.github.io/Rollcheck/rollcheck.mp4)** (43 seconds, no sound) or **[see a sample report](https://jmacaday0923.github.io/Rollcheck/)** from the latest run.
+**[Watch the video](https://jmacaday0923.github.io/Rollcheck/rollcheck.mp4)** (43 seconds, no sound) or **[see a sample report](https://jmacaday0923.github.io/Rollcheck/)** from the latest run. The [case study](https://johnmacaday.com/work/rollcheck/) explains why I built it.
 
 ## What happens in an update
 

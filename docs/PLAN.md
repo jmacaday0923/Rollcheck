@@ -6,6 +6,8 @@ ManageWP and WP Umbrella already offer updates with screenshots and automatic ro
 
 ## Steps
 
+All five are done.
+
 | Step | What gets built | Done when |
 | --- | --- | --- |
 | 1. Test sites | Both sites built with older plugin versions | Both load and Rated accepts an add to cart |
