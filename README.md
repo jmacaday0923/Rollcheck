@@ -2,7 +2,7 @@
 
 Updates WordPress plugins one at a time, checks that the site still does its job, and undoes any update that breaks it.
 
-**Status:** step 1 of 5. Rollcheck can build throwaway copies of two demo sites with older plugins, ready to be updated. It doesn't update anything yet. See [the plan](docs/PLAN.md).
+**Status:** step 1 of 5 is done. Rollcheck builds throwaway copies of two demo sites with older plugins and checks that they work. It doesn't update anything yet. See [the plan](docs/PLAN.md) and [the latest runs](https://github.com/jmacaday0923/Rollcheck/actions).
 
 ## Test sites
 
