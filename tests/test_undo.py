@@ -1,0 +1,177 @@
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+
+from rollcheck.backup import BackupError, create_backup, latest_backup, restore
+from rollcheck.config import Page, Setup, Site, Source, Update
+from rollcheck.fingerprint import differences, take_fingerprint
+from rollcheck.shell import WP, CommandError
+from rollcheck.update import UpdateError, back_up_and_update, drill
+
+UPDATE = Update("shop", "2.0", ["shop", "update-db"])
+
+
+class FakeSite:
+    """A small site with real files and a pretend database."""
+
+    def __init__(self, path):
+        self.path = path
+        self.is_copy = True
+        self.update_works = True
+        self.import_works = True
+        self.calls = []
+        self.tables = {"wp_options": "a row", "wp_commentmeta": "empty"}
+        self.write("wp-content/plugins/shop/shop.php", "<?php\n/* Plugin Name: Shop */\n// 1.0")
+        self.write("wp-content/plugins/shop/readme.txt", "Shop")
+        self.write("wp-content/plugins/shop/old/only-in-1.php", "<?php")
+        self.write("wp-content/uploads/photo.jpg", "photo")
+        self.write("wp-content/debug.log", "before")
+
+    def write(self, name, text):
+        file = self.path / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+
+    @property
+    def version(self):
+        text = (self.path / "wp-content/plugins/shop/shop.php").read_text(encoding="utf-8")
+        return "2.0" if "// 2.0" in text else "1.0"
+
+    def __call__(self, args, *, stdin=None):
+        words = [word for word in args[1:] if not word.startswith("--")]
+        self.calls.append(words)
+        match words:
+            case ["config", "has", "ROLLCHECK_COPY"]:
+                if not self.is_copy:
+                    raise CommandError("no such constant")
+            case ["db", "export", file]:
+                Path(file).write_text(json.dumps(self.tables), encoding="utf-8")
+            case ["db", "reset"]:
+                self.tables = {}
+            case ["db", "import", file]:
+                self.tables.update(json.loads(Path(file).read_text(encoding="utf-8")))
+                if not self.import_works:
+                    self.tables["wp_options"] = "a r?w"
+            case ["db", "query"]:
+                return self.query(stdin)
+            case ["plugin", "get", "shop"]:
+                return json.dumps({"version": self.version, "status": "active"})
+            case ["plugin", "update", "shop"] if self.update_works:
+                self.write("wp-content/plugins/shop/shop.php", "<?php\n/* Plugin Name: Shop */\n// 2.0")
+                self.write("wp-content/plugins/shop/new/deep/only-in-2.php", "<?php")
+                (self.path / "wp-content/plugins/shop/old/only-in-1.php").unlink()
+                (self.path / "wp-content/plugins/shop/old").rmdir()
+            case ["shop", "update-db"]:
+                self.tables["wp_shop_new"] = "made by 2.0"
+        return ""
+
+    def query(self, sql):
+        if sql.startswith("SHOW TABLES"):
+            return "\n".join(self.tables)
+        if sql.startswith("CHECKSUM"):
+            return "\n".join(f"site.{name}\t{hash(rows)}" for name, rows in self.tables.items())
+        if sql.startswith("SHOW CREATE"):
+            return "\n".join(f"{name}\tCREATE TABLE" for name in self.tables)
+        self.tables["rollcheck_leftover"] = "1"
+        self.tables["wp_options"] = "fewer rows"
+        del self.tables["wp_commentmeta"]
+        return ""
+
+
+class UndoTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.site = FakeSite(Path(folder.name) / "site")
+        self.wp = WP(self.site.path, self.site)
+        self.before = take_fingerprint(self.wp)
+        output = redirect_stdout(StringIO())
+        output.__enter__()
+        self.addCleanup(output.__exit__, None, None, None)
+
+    def test_undo_puts_everything_back(self):
+        backup = back_up_and_update(self.wp, UPDATE)
+        self.assertNotEqual(take_fingerprint(self.wp), self.before)
+        restore(self.wp, backup)
+        self.assertEqual(take_fingerprint(self.wp), self.before)
+        self.assertFalse((self.site.path / "wp-content/plugins/shop/new").exists())
+
+    def test_undo_handles_a_file_and_folder_that_swapped_places(self):
+        backup = create_backup(self.wp, "shop", "1.0")
+        photo = self.site.path / "wp-content/uploads/photo.jpg"
+        photo.unlink()
+        self.site.write("wp-content/uploads/photo.jpg/inside.txt", "now a folder")
+        old = self.site.path / "wp-content/plugins/shop/old"
+        (old / "only-in-1.php").unlink()
+        old.rmdir()
+        old.write_text("now a file")
+        restore(self.wp, backup)
+        self.assertEqual(take_fingerprint(self.wp), self.before)
+
+    def test_undo_keeps_the_error_log(self):
+        backup = create_backup(self.wp, "shop", "1.0")
+        self.site.write("wp-content/debug.log", "what went wrong")
+        restore(self.wp, backup)
+        self.assertEqual((self.site.path / "wp-content/debug.log").read_text(), "what went wrong")
+
+    def test_a_backup_works_after_being_loaded_again(self):
+        made = create_backup(self.wp, "shop", "1.0")
+        self.assertEqual(latest_backup(self.site.path), made)
+
+    def test_the_latest_finished_backup_is_used(self):
+        create_backup(self.wp, "first", "1.0")
+        second = create_backup(self.wp, "second", "1.0")
+        unfinished = create_backup(self.wp, "third", "1.0")
+        (unfinished.folder / "backup.json").unlink()
+        self.assertEqual(latest_backup(self.site.path), second)
+
+    def test_a_damaged_backup_changes_nothing(self):
+        for name in ("database.sql", "files/wp-content/uploads/photo.jpg"):
+            with self.subTest(name):
+                backup = back_up_and_update(self.wp, UPDATE) if self.site.version == "1.0" else backup
+                (backup.folder / name).write_text("damaged")
+                updated = take_fingerprint(self.wp)
+                with self.assertRaisesRegex(BackupError, "has changed since it was made"):
+                    restore(self.wp, backup)
+                self.assertEqual(take_fingerprint(self.wp), updated)
+
+    def test_reports_a_restore_that_does_not_match(self):
+        backup = create_backup(self.wp, "shop", "1.0")
+        self.site.import_works = False
+        with self.assertRaisesRegex(BackupError, "doesn't match its backup: table wp_options"):
+            restore(self.wp, backup)
+
+    def test_never_touches_a_site_it_did_not_build(self):
+        backup = create_backup(self.wp, "shop", "1.0")
+        self.site.is_copy = False
+        self.site.calls.clear()
+        for action in (lambda: back_up_and_update(self.wp, UPDATE), lambda: restore(self.wp, backup)):
+            with self.assertRaisesRegex(BackupError, "wasn't built by Rollcheck"):
+                action()
+        changing = [call for call in self.site.calls if call[:2] in (["db", "reset"], ["db", "import"], ["plugin", "update"])]
+        self.assertEqual(changing, [])
+
+    def test_does_not_trust_an_update_that_only_says_it_worked(self):
+        self.site.update_works = False
+        with self.assertRaisesRegex(UpdateError, "shop is at 1.0 after updating, not 2.0"):
+            back_up_and_update(self.wp, UPDATE)
+
+    def test_drill_checks_after_the_update_and_after_the_undo(self):
+        site = Site("Shop", "1", Source("", "", "", ""), {}, Setup([], "", ""), [Page("/", [])], updates=[UPDATE])
+        seen = []
+
+        def check():
+            seen.append(self.site.version)
+            return ["page /"] if self.site.version == "2.0" else []
+
+        self.assertEqual(drill(site, self.wp, check), ["page / after updating shop"])
+        self.assertEqual(seen, ["2.0", "1.0"])
+        self.assertEqual(take_fingerprint(self.wp), self.before)
+
+
+class DifferencesTest(unittest.TestCase):
+    def test_finds_added_changed_and_removed(self):
+        self.assertEqual(differences({"a": "1", "b": "1", "c": "1"}, {"b": "2", "c": "1", "d": "1"}), ["a", "b", "d"])

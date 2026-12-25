@@ -16,6 +16,15 @@ command = ["underglow", "setup"]
 option = "underglow_setup_version"
 value = "2"
 
+[[updates]]
+plugin = "elementor"
+to = "4.4.4"
+database = ["elementor", "update", "db"]
+
+[[updates]]
+plugin = "advanced-custom-fields"
+to = "6.8.13.1"
+
 [[pages]]
 path = "/"
 contains = ["Find the layer first", "Prices, from the surface down", "data-booking", "themes/underglow/assets/site.css"]

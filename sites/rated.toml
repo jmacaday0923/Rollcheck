@@ -17,6 +17,20 @@ command = ["rated", "setup"]
 option = "rated_setup_version"
 value = "5"
 
+[[updates]]
+plugin = "woocommerce"
+to = "11.4.1"
+database = ["wc", "update"]
+
+[[updates]]
+plugin = "elementor"
+to = "4.4.4"
+database = ["elementor", "update", "db"]
+
+[[updates]]
+plugin = "advanced-custom-fields"
+to = "6.8.13.1"
+
 [[pages]]
 path = "/"
 contains = ["Gear rated for the job", "Pick the job. Get the kit.", "data-kit-button", "themes/rated/assets/site.css"]

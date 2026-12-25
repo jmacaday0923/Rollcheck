@@ -1,5 +1,5 @@
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -16,6 +16,13 @@ class Setup:
     command: list[str]
     option: str
     value: str
+
+
+@dataclass(frozen=True)
+class Update:
+    plugin: str
+    to: str
+    database: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -39,6 +46,7 @@ class Site:
     setup: Setup
     pages: list[Page]
     cart: Cart | None = None
+    updates: list[Update] = field(default_factory=list)
 
 
 def load_site(path: Path) -> Site:
@@ -51,4 +59,5 @@ def load_site(path: Path) -> Site:
         setup=Setup(**data["setup"]),
         pages=[Page(**page) for page in data["pages"]],
         cart=Cart(**data["cart"]) if "cart" in data else None,
+        updates=[Update(**update) for update in data["updates"]],
     )
