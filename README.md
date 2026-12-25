@@ -1,0 +1,34 @@
+# Rollcheck
+
+Updates WordPress plugins one at a time, checks that the site still does its job, and undoes any update that breaks it.
+
+**Status:** step 1 of 5. Rollcheck can build throwaway copies of two demo sites with older plugins, ready to be updated. It doesn't update anything yet. See [the plan](docs/PLAN.md).
+
+## Test sites
+
+| Site | What it tests | Source |
+| --- | --- | --- |
+| Rated | A WooCommerce store: product pages, cart, trade prices | [rated-store](https://github.com/jmacaday0923/rated-store) |
+| Underglow | An Elementor clinic site with a booking form | [underglow-wp](https://github.com/jmacaday0923/underglow-wp) |
+
+Both are demos with made-up products and prices. Each copy is built from scratch in GitHub Actions and deleted when the run ends. The live demos are never touched.
+
+The versions of WordPress and every plugin are fixed in `sites/*.toml`, so each run starts from the same place.
+
+## Running it
+
+It needs Linux, Python 3.11 or later, PHP 8.1 or later, MySQL and WP-CLI. There are no Python packages to install.
+
+```bash
+export ROLLCHECK_DB_USER=root ROLLCHECK_DB_PASSWORD=...
+python -m rollcheck build sites/rated.toml build/rated
+python -m rollcheck smoke sites/rated.toml build/rated
+```
+
+`build` refuses to use a folder that already has files in it.
+
+The tests use a stand-in for WP-CLI, so they run anywhere:
+
+```bash
+python -m unittest
+```
