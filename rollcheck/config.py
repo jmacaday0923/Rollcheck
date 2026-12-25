@@ -23,6 +23,32 @@ class Update:
     plugin: str
     to: str
     database: list[str] = field(default_factory=list)
+    package: Path | None = None  # a folder on this computer, instead of wordpress.org
+
+
+PLANTED = Path(__file__).parent.parent / "planted"
+
+
+@dataclass(frozen=True)
+class Planted:
+    """A plugin that breaks the site on purpose when it's updated, and what should catch it."""
+
+    plugin: str
+    breaks: list[str]
+    still_passes: list[str]
+    cause: str
+    changes_database: bool = False
+
+    @property
+    def healthy(self) -> Update:
+        return self.version("1.0.0")
+
+    @property
+    def broken(self) -> Update:
+        return self.version("1.1.0")
+
+    def version(self, version: str) -> Update:
+        return Update(self.plugin, version, package=PLANTED / self.plugin / version)
 
 
 @dataclass(frozen=True)
@@ -68,6 +94,7 @@ class Site:
     cart: Cart | None = None
     updates: list[Update] = field(default_factory=list)
     tasks: list[Task] = field(default_factory=list)
+    planted: list[Planted] = field(default_factory=list)
 
 
 def load_site(path: Path) -> Site:
@@ -82,4 +109,5 @@ def load_site(path: Path) -> Site:
         cart=Cart(**data["cart"]) if "cart" in data else None,
         updates=[Update(**update) for update in data["updates"]],
         tasks=[Task(task["name"], [Step(**step) for step in task["steps"]]) for task in data["tasks"]],
+        planted=[Planted(**planted) for planted in data.get("planted", [])],
     )
