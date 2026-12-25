@@ -47,7 +47,10 @@ def run_command(args: argparse.Namespace, site: Site) -> list[str]:
         check_before(check)
         since = log_size(path)
         back_up_and_update(wp, update)
-        return check("updated", baseline="before", since=since)
+        failures = check("updated", baseline="before", since=since, must_match=False)
+        if check.needs_a_look:
+            print(f"These pages look different now, so take a look: {', '.join(check.needs_a_look)}", flush=True)
+        return failures
     elif args.command == "undo":
         undo(wp, latest_backup(path))
         return check("undone", baseline="before")

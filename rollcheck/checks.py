@@ -17,11 +17,16 @@ class Checker:
         self.url = url
         self.screens = path.parent / f"{path.name}-screens"
         self.largest_change = 0.0
+        self.needs_a_look: list[str] = []
 
-    def __call__(self, label: str, baseline: str | None = None, since: int | None = None) -> list[str]:
+    def __call__(
+        self, label: str, baseline: str | None = None, since: int | None = None, must_match: bool = True
+    ) -> list[str]:
         """Checks the site, compares it with an earlier check if given one, and returns what failed.
 
-        Only PHP errors logged after `since` count, or after now if it isn't given.
+        Only PHP errors logged after `since` count, or after now if it isn't given. An update may
+        change the design without breaking anything, so with `must_match` off a page that looks
+        different goes in `needs_a_look` for a person to judge.
         """
         print(f"Checking {self.site.name}: {label}", flush=True)
         since = log_size(self.path) if since is None else since
@@ -36,8 +41,15 @@ class Checker:
             failures = run_checks(self.site.name, checks)
 
         self.largest_change = 0.0
+        self.needs_a_look = []
         if baseline:
-            failures += run_checks(self.site.name, self.comparisons(baseline, label))
+            different = run_checks(
+                self.site.name, self.comparisons(baseline, label), "error" if must_match else "warning"
+            )
+            if must_match:
+                failures += different
+            else:
+                self.needs_a_look = different
             print(f"  largest visual change: {self.largest_change:.3%}", flush=True)
         return failures
 

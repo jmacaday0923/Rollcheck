@@ -83,13 +83,14 @@ class FakeSite:
 
 class FakeChecker:
     largest_change = 0.0
+    needs_a_look = []
 
     def __init__(self, result):
         self.result = result
         self.labels = []
 
-    def __call__(self, label, baseline=None, since=None):
-        self.labels.append((label, baseline))
+    def __call__(self, label, baseline=None, since=None, must_match=True):
+        self.labels.append((label, baseline, must_match))
         return self.result()
 
 
@@ -175,7 +176,7 @@ class UndoTest(unittest.TestCase):
         site = Site("Shop", "1", Source("", "", "", ""), {}, Setup([], "", ""), [Page("/", [])], updates=[UPDATE])
         checks = FakeChecker(lambda: ["page /"] if self.site.version == "2.0" else [])
         self.assertEqual(drill(site, self.wp, checks), ["page / after updating shop"])
-        self.assertEqual(checks.labels, [("before", None), ("shop-updated", "before"), ("shop-undone", "before")])
+        self.assertEqual(checks.labels, [("before", None, True), ("shop-updated", "before", False), ("shop-undone", "before", True)])
         self.assertEqual(take_fingerprint(self.wp), self.before)
 
     def test_a_site_with_problems_is_not_updated(self):

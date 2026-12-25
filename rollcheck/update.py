@@ -66,9 +66,9 @@ def drill(site: Site, wp: WP, check: Callable[..., list[str]]) -> list[str]:
         print(f"{site.name}: {update.plugin}", flush=True)
         since = log_size(wp.path)
         backup = back_up_and_update(wp, update)
-        found = check(f"{update.plugin}-updated", baseline="before", since=since)
+        found = check(f"{update.plugin}-updated", baseline="before", since=since, must_match=False)
         failures += [f"{name} after updating {update.plugin}" for name in found]
-        look_updated = check.largest_change
+        look_updated, to_look_at = check.largest_change, len(check.needs_a_look)
 
         damage(wp, update.plugin)
         now = take_fingerprint(wp)
@@ -84,7 +84,7 @@ def drill(site: Site, wp: WP, check: Callable[..., list[str]]) -> list[str]:
         annotate(
             f"{site.name}: {update.plugin} {backup.version} -> {update.to} and back. "
             f"{len(files)} files and folders and {len(tables)} tables had changed, and all match the backup again. "
-            f"Largest visual change: {look_updated:.3%} updated, {check.largest_change:.3%} undone.",
+            f"Largest visual change: {look_updated:.3%} updated ({to_look_at} photos need a look), {check.largest_change:.3%} undone.",
             level="notice",
         )
     return failures

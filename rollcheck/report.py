@@ -10,7 +10,7 @@ class CheckFailed(Exception):
     pass
 
 
-def run_checks(site: str, checks: list[tuple[str, Callable[[], None]]]) -> list[str]:
+def run_checks(site: str, checks: list[tuple[str, Callable[[], None]]], level: str = "error") -> list[str]:
     """Runs every check, even after one fails, and returns the names of those that did."""
     failures = []
     for name, check in checks:
@@ -18,8 +18,8 @@ def run_checks(site: str, checks: list[tuple[str, Callable[[], None]]]) -> list[
             check()
             print(f"  pass  {name}", flush=True)
         except (CheckFailed, OSError, ValueError, KeyError) as error:
-            print(f"  FAIL  {name}: {error}", flush=True)
-            annotate(f"{site}, {name}: {error}")
+            print(f"  {'FAIL' if level == 'error' else 'LOOK'}  {name}: {error}", flush=True)
+            annotate(f"{site}, {name}: {error}", level)
             failures.append(name)
     return failures
 

@@ -35,7 +35,12 @@ python -m rollcheck check sites/rated.toml build/rated
 - WordPress logs a fatal PHP error
 - a customer can't finish a task, such as adding to the cart. It only clicks what a person could: a button that's hidden or covered up counts as broken.
 
-It also photographs every page at desktop and phone size. After an update or an undo, the photos are compared with the ones from before, and a page fails if more than 0.1% of it changed.
+It also photographs every page at desktop and phone size. After an update or an undo, the photos are compared with the ones from before. If more than 0.1% of a page changed:
+
+- after an undo, that's a failure
+- after an update, the page is marked as needing a look. An update can change a design without breaking anything, so a person decides. WooCommerce 11.4.1 does this to the empty cart page.
+
+The new photo is saved in `build/rated-screens/changes` with the changed parts in red.
 
 The pages and tasks for each site are listed in `sites/*.toml`:
 
