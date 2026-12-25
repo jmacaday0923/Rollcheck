@@ -13,16 +13,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: python3 -m unittest -v
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
 
   site:
-    name: ${{ matrix.site }}
+    name: ${{ matrix.site }} ${{ matrix.test }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         site: [rated, underglow]
+        test: [steady, drill]
     env:
       # The runner's own MySQL login, thrown away with it.
       ROLLCHECK_DB_USER: root
@@ -32,6 +38,11 @@ jobs:
       WP_CLI_SHA256: 9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
       - name: Start MySQL
         run: sudo systemctl start mysql.service
       - name: Install WP-CLI
@@ -41,17 +52,17 @@ jobs:
           sudo install -m 755 wp-cli.phar /usr/local/bin/wp
           wp --info
       - name: Build
-        run: python3 -m rollcheck build sites/${{ matrix.site }}.toml build/${{ matrix.site }}
-      - name: Check
-        run: python3 -m rollcheck smoke sites/${{ matrix.site }}.toml build/${{ matrix.site }}
-      - name: Update and undo each plugin
-        run: python3 -m rollcheck drill sites/${{ matrix.site }}.toml build/${{ matrix.site }}
-      - name: Keep the logs
+        run: python -m rollcheck build sites/${{ matrix.site }}.toml build/${{ matrix.site }}
+      # steady checks an untouched site six times. drill updates and undoes each plugin.
+      - name: Test
+        run: python -m rollcheck ${{ matrix.test }} sites/${{ matrix.site }}.toml build/${{ matrix.site }}
+      - name: Keep the logs and photos
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: logs-${{ matrix.site }}
+          name: ${{ matrix.site }}-${{ matrix.test }}
           path: |
             build/${{ matrix.site }}-server.log
+            build/${{ matrix.site }}-screens
             build/${{ matrix.site }}/wp-content/debug.log
           if-no-files-found: ignore
