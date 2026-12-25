@@ -6,6 +6,8 @@ A page can load perfectly while its Add to cart button is gone. So Rollcheck doe
 
 **[See a sample report](https://jmacaday0923.github.io/Rollcheck/)** from the latest run.
 
+[![Part of a report. An update called Quick Enquiry was undone because it hid the Add to cart button. Photos show the product page with the button before the update, and without it after.](docs/report.png)](https://jmacaday0923.github.io/Rollcheck/)
+
 ## What happens in an update
 
 1. **Check first.** If the site already has a problem, nothing is updated.
